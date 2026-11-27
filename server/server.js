@@ -22,6 +22,15 @@ import { registerAresRoutes } from "./ares.js";
 import { registerPaletteAiRoutes } from "./palettes/aiPalette.js";
 import { readVisibility, sharedPalettesFromUsers } from "./palettes/sharing.js";
 import { readGradients } from "./palettes/gradients.js";
+import {
+  changedCore,
+  findLinkCandidates,
+  groupConflict,
+  mergeLinkedCore,
+  namespaceLabel,
+  scopeAllowsNamespace,
+  toCandidate,
+} from "./section-link-match.js";
 import { registerFinanceRoutes } from "./finance/routes.js";
 import { registerDocumentOverviewRoutes } from "./documents/overview.js";
 import { registerTaskRoutes } from "./tasks/routes.js";
@@ -5312,6 +5321,61 @@ const propagateLinkedFieldSync = (db, kind, type, namespace, updatedRow, incomin
   }
 };
 
+// ── Linking a subject to a row that already exists in another section ──
+// (section-link-match.js). Unlike the copy made by a plain attach, this reads
+// and changes an existing row of the other section, so the user needs access
+// to both sections, and viewers cannot do it.
+const canLinkAcrossSections = (req, ...namespaces) => {
+  const scope = normalizeAccessScope(req.user?.accessScope ?? req.user?.access_scope);
+  return namespaces.every((namespace) => scopeAllowsNamespace(scope, namespace));
+};
+
+// The row and every row mirroring it (the same link_id), with their sections.
+const sectionLinkGroup = (db, type, namespace, row) => {
+  const members = [{ namespace, row }];
+  if (row.link_id) {
+    for (const ns of otherNamespaces(namespace)) {
+      const twin = findSectionLinkRowByLinkId(getSectionLinkRows(db, 'entity', type, ns), row.link_id);
+      if (twin) members.push({ namespace: ns, row: twin });
+    }
+  }
+  return members;
+};
+
+// Rows in the target section that look like this subject and are not linked
+// with it yet. One that already mirrors a row of a section this subject's
+// group also lives in cannot be linked; it is listed with the reason.
+app.get('/api/section-link/candidates', authenticateToken, (req, res) => {
+  try {
+    const { type, namespace, id, targetNamespace } = req.query || {};
+    if (!isValidSectionLinkRequest({ kind: 'entity', type, namespace, id }) || !isLinkableNamespace(targetNamespace) || targetNamespace === namespace) {
+      return res.status(400).json({ error: 'Invalid section-link request' });
+    }
+    if (!canLinkAcrossSections(req, namespace, targetNamespace)) {
+      return res.status(403).json({ error: 'Insufficient scope permissions' });
+    }
+    const db = readDb();
+    ensureMigrated(db);
+    const source = findSectionLinkRowById(getSectionLinkRows(db, 'entity', type, namespace), id);
+    if (!source) return res.status(404).json({ error: 'Not found' });
+    const sourceNamespaces = sectionLinkGroup(db, type, namespace, source).map((member) => member.namespace);
+    if (sourceNamespaces.includes(targetNamespace)) return res.json({ candidates: [] });
+    const candidates = findLinkCandidates(source, getSectionLinkRows(db, 'entity', type, targetNamespace))
+      .slice(0, 8)
+      .map((candidate) => {
+        const conflict = groupConflict(
+          sourceNamespaces,
+          sectionLinkGroup(db, type, targetNamespace, candidate.row).map((member) => member.namespace)
+        );
+        return toCandidate(candidate, conflict ? `Už je propojený se záznamem v sekci ${namespaceLabel(conflict)}.` : null);
+      });
+    res.json({ candidates });
+  } catch (error) {
+    console.error('Error finding section-link candidates:', error);
+    res.status(500).json({ error: error.message || 'Failed to find section-link candidates' });
+  }
+});
+
 app.get('/api/section-link/status', authenticateToken, (req, res) => {
   try {
     const { kind, type, namespace, id } = req.query || {};
@@ -5352,6 +5416,36 @@ app.post('/api/section-link/attach', authenticateToken, (req, res) => {
     const sourceRows = getSectionLinkRows(db, kind, type, namespace);
     const source = findSectionLinkRowById(sourceRows, id);
     if (!source) return res.status(404).json({ error: 'Not found' });
+
+    // targetId: link with that existing row of the target section instead of
+    // making a copy. Both rows (and anything already mirroring them) end up
+    // in one group holding the merged values (mergeLinkedCore).
+    const { targetId } = req.body || {};
+    if (targetId !== undefined && targetId !== null && targetId !== '') {
+      if (kind !== 'entity') return res.status(400).json({ error: 'S existujícím záznamem lze propojit jen subjekt.' });
+      if (req.user?.role === 'viewer') return res.status(403).json({ error: 'Viewer accounts cannot modify data' });
+      if (!canLinkAcrossSections(req, namespace, targetNamespace)) {
+        return res.status(403).json({ error: 'Insufficient scope permissions' });
+      }
+      const target = findSectionLinkRowById(getSectionLinkRows(db, 'entity', type, targetNamespace), targetId);
+      if (!target) return res.status(404).json({ error: 'Záznam v cílové sekci neexistuje.' });
+      if (source.link_id && source.link_id === target.link_id) {
+        return res.json({ linkId: source.link_id, counterpart: target, linkedExisting: true });
+      }
+      const sourceGroup = sectionLinkGroup(db, type, namespace, source);
+      const targetGroup = sectionLinkGroup(db, type, targetNamespace, target);
+      const conflict = groupConflict(sourceGroup.map((member) => member.namespace), targetGroup.map((member) => member.namespace));
+      if (conflict) {
+        return res.status(409).json({ error: `Nelze propojit: jeden ze záznamů už má propojený záznam v sekci ${namespaceLabel(conflict)}.` });
+      }
+      const linkId = source.link_id || target.link_id || crypto.randomUUID();
+      const merged = mergeLinkedCore(type, source, target);
+      for (const member of [...sourceGroup, ...targetGroup]) {
+        Object.assign(member.row, changedCore(member.row, merged), { link_id: linkId, updated_at: new Date().toISOString() });
+      }
+      if (!writeDb(db)) return res.status(500).json({ error: 'Failed to persist' });
+      return res.json({ linkId, counterpart: target, linkedExisting: true });
+    }
 
     if (kind === 'commission') {
       const entityRowsSource = getSectionLinkRows(db, 'entity', type, namespace);

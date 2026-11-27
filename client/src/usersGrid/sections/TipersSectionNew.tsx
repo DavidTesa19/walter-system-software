@@ -30,6 +30,7 @@ import {
   otherLinkableNamespaces,
   type LinkableNamespace
 } from "../sectionLink";
+import { attachEntityToSection } from "../sectionLinkMatch";
 import { useDealLink } from "../useDealLink";
 import { uploadDocuments } from "../../utils/uploadDocuments";
 import type { SectionProps } from "./SectionTypes";
@@ -1180,7 +1181,8 @@ const TipersSectionNew: React.FC<SectionProps> = ({
     setSectionLinkBusyKey(busyKey);
     try {
       if (checked) {
-        await attachSectionLink("entity", "tiper", linkableNamespace, selectedEntity.id, targetNamespace);
+        // Offers the matching row of that section, if there is one; null: the user backed out.
+        if (!(await attachEntityToSection("tiper", linkableNamespace, selectedEntity.id, targetNamespace))) return;
       } else {
         await detachSectionLink("entity", "tiper", linkableNamespace, selectedEntity.id, targetNamespace);
       }
@@ -1649,7 +1651,7 @@ const TipersSectionNew: React.FC<SectionProps> = ({
       if (linkTargetNamespaces.length > 0 && linkableNamespace && response?.entity?.id) {
         for (const targetNamespace of linkTargetNamespaces) {
           try {
-            await attachSectionLink("entity", "tiper", linkableNamespace, response.entity.id, targetNamespace);
+            if (!(await attachEntityToSection("tiper", linkableNamespace, response.entity.id, targetNamespace))) continue;
             if (response.commission?.id) {
               await attachSectionLink("commission", "tiper", linkableNamespace, response.commission.id, targetNamespace);
             }
@@ -1722,7 +1724,7 @@ const TipersSectionNew: React.FC<SectionProps> = ({
       if (linkTargetNamespaces.length > 0 && linkableNamespace && entity?.id) {
         for (const targetNamespace of linkTargetNamespaces) {
           try {
-            await attachSectionLink("entity", "tiper", linkableNamespace, entity.id, targetNamespace);
+            if (!(await attachEntityToSection("tiper", linkableNamespace, entity.id, targetNamespace))) continue;
           } catch (linkError) {
             console.error("Error linking tiper to other section:", linkError);
             alert(`Tipař byl vytvořen, ale propojení do sekce ${linkableNamespaceLabel(targetNamespace)} se nezdařilo.`);

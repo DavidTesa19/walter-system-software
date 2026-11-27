@@ -80,6 +80,18 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 const zeroUsage = () => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 
+// What a confirmed create did in the card's further sections, for Jarvis.
+const alsoText = (also) =>
+  Array.isArray(also) && also.length
+    ? `; také ${also
+        .map((item) =>
+          item.failed
+            ? `${SECTION_LABELS[item.section]}: nepodařilo se`
+            : `${SECTION_LABELS[item.section]} ${item.code ?? ''}${item.linked === 'existing' ? ' (propojeno s existujícím)' : ''}`.trim()
+        )
+        .join(', ')}`
+    : '';
+
 const PROPOSAL_STATUS_TEXT = {
   applied: 'uživatel potvrdil, provedeno',
   rejected: 'uživatel zamítl, neprovedeno',
@@ -129,7 +141,7 @@ export function proposalOutcomes(transcript = []) {
     const proposal = proposals.get(item.id);
     if (index > lastQuestion && proposal) {
       const made = item.created
-        ? ` – vytvořeno ${item.created.code} (ref ${recordRef(item.created)})`
+        ? ` – vytvořeno ${item.created.code} (ref ${recordRef(item.created)})${alsoText(item.created.also)}`
         : '';
       lines.push(`Návrh ${describeProposal(proposal)}: ${PROPOSAL_STATUS_TEXT[item.status] ?? item.status}${made}${item.error ? ` (${item.error})` : ''}`);
     }

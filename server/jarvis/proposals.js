@@ -479,8 +479,11 @@ const settingsRows = ({ status, assignee }) => [
  * zakázka. `duplicates` are similar records already in that list; they are
  * shown on the card so the user does not create a second copy by accident.
  */
-export function buildCreateSubjectProposal({ section, role, subject, commission, status = 'accepted', assignee, duplicates = [], reason }) {
+export function buildCreateSubjectProposal({ section, role, subject, commission, status = 'accepted', assignee, duplicates = [], reason, alsoSections = [] }) {
   const entity = parseNew(CREATE_SUBJECT_FIELDS, subject, 'subjektu');
+  // The same subject shown in further sections: one card, linked rows (the
+  // app's "Vytvořit i v sekci"), never one unlinked row per section.
+  const others = [...new Set(alsoSections ?? [])].filter((item) => item !== section && SECTION_LABELS[item]);
   if (!entity.payload.first_name && !entity.payload.company_name) {
     throw new ProposalError('Nový subjekt potřebuje aspoň jméno nebo společnost.');
   }
@@ -502,8 +505,20 @@ export function buildCreateSubjectProposal({ section, role, subject, commission,
     role,
     recordId: null,
     label,
-    where: `Nový ${ROLE_LABELS[role].toLowerCase()} · ${SECTION_LABELS[section]}`,
-    changes: [...entity.rows, ...settingsRows({ status, assignee })],
+    where: `Nový ${ROLE_LABELS[role].toLowerCase()} · ${[section, ...others].map((item) => SECTION_LABELS[item]).join(' + ')}`,
+    changes: [
+      ...entity.rows,
+      ...settingsRows({ status, assignee }),
+      ...(others.length
+        ? [{
+            field: 'also_sections',
+            label: 'Také v sekci',
+            fromText: '',
+            toText: `${others.map((item) => SECTION_LABELS[item]).join(', ')} (propojený záznam, údaje se synchronizují)`,
+          }]
+        : []),
+    ],
+    ...(others.length ? { alsoSections: others } : {}),
     ...(first ? { commissionChanges: first.rows } : {}),
     payload: {
       entity: { ...entity.payload, status, assigned_user_ids: assigned },
@@ -545,7 +560,8 @@ export const describeProposal = (proposal) => {
   if (proposal.type === 'note') return `${proposal.label}: nová poznámka`;
   if (proposal.type === 'task') return proposal.action === 'done' ? `úkol „${proposal.label}“ hotový` : `nový úkol „${proposal.payload?.title}“ (${proposal.where})`;
   if (proposal.type === 'create_subject') {
-    return `nový ${ROLE_LABELS[proposal.role].toLowerCase()} ${proposal.label} (${SECTION_LABELS[proposal.section]})${proposal.payload?.commission ? ` se zakázkou ${proposal.payload.commission.position}` : ''}`;
+    const sections = [proposal.section, ...(proposal.alsoSections ?? [])].map((item) => SECTION_LABELS[item]).join(' + ');
+    return `nový ${ROLE_LABELS[proposal.role].toLowerCase()} ${proposal.label} (${sections})${proposal.payload?.commission ? ` se zakázkou ${proposal.payload.commission.position}` : ''}`;
   }
   if (proposal.type === 'create_commission') return `${proposal.label} (${proposal.where})`;
   if (proposal.type === 'bulk') return `hromadná změna ${proposal.label} (${proposal.where})`;
@@ -560,15 +576,53 @@ const createdSubject = (proposal, entity, commission) => ({
   code: [entity.entity_id, commission?.commission_id].filter(Boolean).join(' / '),
 });
 
+// The new subject in the card's further sections, through the app's own
+// section link: linked with the matching row found there when the card was
+// made (`linkTargets`), otherwise as a linked copy. A section that fails is
+// reported, and the subject itself stays created.
+async function attachToOtherSections(proposal, api, entity, commission) {
+  const results = [];
+  for (const target of proposal.alsoSections ?? []) {
+    const link = { type: proposal.role, namespace: proposal.section, targetNamespace: target };
+    const existing = proposal.linkTargets?.[target];
+    try {
+      let outcome = null;
+      if (existing?.id) {
+        try {
+          outcome = await api.request('POST', '/api/section-link/attach', { ...link, kind: 'entity', id: Number(entity.id), targetId: Number(existing.id) });
+        } catch (error) {
+          // Gone in the meantime: a copy is right. Anything else is a failure
+          // (a copy next to a row that could not be linked would be a duplicate).
+          if (error?.status !== 404) throw error;
+        }
+      }
+      const linked = outcome ? 'existing' : 'copy';
+      if (!outcome) outcome = await api.request('POST', '/api/section-link/attach', { ...link, kind: 'entity', id: Number(entity.id) });
+      if (commission?.id) {
+        await api.request('POST', '/api/section-link/attach', { ...link, kind: 'commission', id: Number(commission.id) });
+      }
+      results.push({ section: target, id: Number(outcome?.counterpart?.id) || null, code: outcome?.counterpart?.entity_id ?? null, linked });
+    } catch (error) {
+      results.push({ section: target, failed: true, error: String(error?.message ?? error).slice(0, 200) });
+    }
+  }
+  return results;
+}
+
 async function applyCreate(proposal, api) {
   const base = entitiesPath(proposal.section, proposal.role);
   if (proposal.type === 'create_subject') {
+    let entity;
+    let commission = null;
     if (proposal.payload.commission) {
       const response = await api.request('POST', `${base}/with-commission`, proposal.payload);
-      return { created: createdSubject(proposal, response.entity, response.commission) };
+      entity = response.entity;
+      commission = response.commission;
+    } else {
+      entity = await api.request('POST', base, proposal.payload.entity);
     }
-    const entity = await api.request('POST', base, proposal.payload.entity);
-    return { created: createdSubject(proposal, entity, null) };
+    const also = await attachToOtherSections(proposal, api, entity, commission);
+    return { created: { ...createdSubject(proposal, entity, commission), ...(also.length ? { also } : {}) } };
   }
   // A zakázka: its subject must still be there.
   try {

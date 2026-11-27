@@ -74,6 +74,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Pod IČO profil ukáže, co o firmě říká rejstřík ARES; „Doplnit z ARES“ zapíše společnost a sídlo.",
       "Filtry jsou v záhlaví sloupců. Tečka u řádku a číslo v menu znamenají změnu od kolegy, kterou jste ještě neviděli; „Potvrdit vše“ v menu je označí jako přečtené.",
       "Stejný subjekt může být klientem i partnerem nebo v jiné sekci: profil ukáže všechny jeho role pohromadě.",
+      "„Zobrazit i v sekci…“ v profilu dá subjekt i do další sekce a údaje se pak mezi sekcemi synchronizují. Je-li tam už stejný subjekt (IČO, e-mail, telefon nebo jméno), nabídne se propojení s ním místo nové kopie; chybějící údaje se doplní z druhého záznamu.",
     ],
   },
   {

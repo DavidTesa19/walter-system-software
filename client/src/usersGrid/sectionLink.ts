@@ -41,14 +41,48 @@ export interface SectionLinkStatus {
   linkedNamespaces: LinkableNamespace[];
 }
 
+/** A row of the target section that looks like the same subject. */
+export interface SectionLinkCandidate {
+  id: number;
+  code: string | null;
+  name: string | null;
+  company: string | null;
+  ico: string | null;
+  email: string | null;
+  phone: string | null;
+  status: string | null;
+  reasons: Array<"ico" | "email" | "phone" | "name" | "company">;
+  /** Why it cannot be linked (it already mirrors another row), if so. */
+  blocked: string | null;
+}
+
+/**
+ * Copies the record into the target section and links the two. With
+ * `targetId` (subjects only) it links with that existing row instead of
+ * making a copy.
+ */
 export const attachSectionLink = (
   kind: LinkableKind,
   type: LinkableEntityType,
   namespace: LinkableNamespace,
   id: number,
-  targetNamespace: LinkableNamespace
+  targetNamespace: LinkableNamespace,
+  targetId?: number
 ): Promise<SectionLinkAttachResult> =>
-  apiPost<SectionLinkAttachResult>("/api/section-link/attach", { kind, type, namespace, id, targetNamespace });
+  apiPost<SectionLinkAttachResult>("/api/section-link/attach", { kind, type, namespace, id, targetNamespace, targetId });
+
+/** Likely matches in the target section; none when the user cannot open it. */
+export const getSectionLinkCandidates = (
+  type: LinkableEntityType,
+  namespace: LinkableNamespace,
+  id: number,
+  targetNamespace: LinkableNamespace
+): Promise<SectionLinkCandidate[]> =>
+  apiGet<{ candidates: SectionLinkCandidate[] }>(
+    `/api/section-link/candidates?type=${type}&namespace=${namespace}&id=${id}&targetNamespace=${targetNamespace}`
+  )
+    .then((result) => result.candidates ?? [])
+    .catch(() => []);
 
 export const detachSectionLink = (
   kind: LinkableKind,

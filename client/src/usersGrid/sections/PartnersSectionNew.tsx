@@ -30,6 +30,7 @@ import {
   otherLinkableNamespaces,
   type LinkableNamespace
 } from "../sectionLink";
+import { attachEntityToSection } from "../sectionLinkMatch";
 import { useDealLink } from "../useDealLink";
 import { uploadDocuments } from "../../utils/uploadDocuments";
 import type { SectionProps } from "./SectionTypes";
@@ -1123,7 +1124,8 @@ const PartnersSectionNew: React.FC<SectionProps> = ({ viewMode, isActive, system
     setSectionLinkBusyKey(busyKey);
     try {
       if (checked) {
-        await attachSectionLink("entity", "partner", linkableNamespace, selectedEntity.id, targetNamespace);
+        // Offers the matching row of that section, if there is one; null: the user backed out.
+        if (!(await attachEntityToSection("partner", linkableNamespace, selectedEntity.id, targetNamespace))) return;
       } else {
         await detachSectionLink("entity", "partner", linkableNamespace, selectedEntity.id, targetNamespace);
       }
@@ -1584,7 +1586,7 @@ const PartnersSectionNew: React.FC<SectionProps> = ({ viewMode, isActive, system
       if (linkTargetNamespaces.length > 0 && linkableNamespace && response?.entity?.id) {
         for (const targetNamespace of linkTargetNamespaces) {
           try {
-            await attachSectionLink("entity", "partner", linkableNamespace, response.entity.id, targetNamespace);
+            if (!(await attachEntityToSection("partner", linkableNamespace, response.entity.id, targetNamespace))) continue;
             if (response.commission?.id) {
               await attachSectionLink("commission", "partner", linkableNamespace, response.commission.id, targetNamespace);
             }
@@ -1657,7 +1659,7 @@ const PartnersSectionNew: React.FC<SectionProps> = ({ viewMode, isActive, system
       if (linkTargetNamespaces.length > 0 && linkableNamespace && entity?.id) {
         for (const targetNamespace of linkTargetNamespaces) {
           try {
-            await attachSectionLink("entity", "partner", linkableNamespace, entity.id, targetNamespace);
+            if (!(await attachEntityToSection("partner", linkableNamespace, entity.id, targetNamespace))) continue;
           } catch (linkError) {
             console.error("Error linking partner to other section:", linkError);
             alert(`Partner byl vytvořen, ale propojení do sekce ${linkableNamespaceLabel(targetNamespace)} se nezdařilo.`);

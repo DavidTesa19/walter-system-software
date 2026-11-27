@@ -1,0 +1,209 @@
+/* "V sekci X už podobný záznam je": link the existing row, or make a copy.
+   Above the profile panel (z-index 1000) it is opened from. */
+
+.slm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--color-text, #0f172a) 38%, transparent);
+}
+
+.slm-dialog {
+  width: min(520px, 100%);
+  max-height: calc(100dvh / var(--app-zoom, 1) - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.1rem 1.15rem 1rem;
+  border-radius: var(--ui-radius-lg, 12px);
+  border: 1px solid var(--color-border);
+  background: var(--fill-surface, var(--color-surface));
+  color: var(--color-text);
+  box-shadow: var(--ui-shadow-pop, 0 12px 32px -12px rgba(15, 23, 42, 0.35));
+  overflow: hidden;
+}
+
+.slm-dialog h3 {
+  margin: 0;
+  font-size: var(--ui-text-lg, 15px);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.slm-text {
+  margin: 0;
+  font-size: var(--ui-text-sm, 12.5px);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.slm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.slm-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--ui-radius-md, 8px);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: border-color var(--ui-transition, 120ms ease), background-color var(--ui-transition, 120ms ease);
+}
+
+.slm-option:hover:not(.is-disabled) {
+  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--color-border));
+}
+
+.slm-option.is-selected {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.slm-option.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.slm-option input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--color-primary);
+}
+
+.slm-option__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.slm-option__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: var(--ui-text-md, 13.5px);
+}
+
+.slm-code {
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.slm-status {
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-xs, 11.5px);
+}
+
+.slm-option__meta,
+.slm-option__why {
+  font-size: var(--ui-text-sm, 12.5px);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.slm-option__why {
+  color: var(--color-primary-text, var(--color-primary));
+  font-weight: 600;
+}
+
+.slm-option.is-disabled .slm-option__why {
+  color: var(--color-text-muted);
+}
+
+.slm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding-top: 0.25rem;
+}
+
+.slm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: var(--ui-control-h, 32px);
+  padding: 0 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-sm, 6px);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--ui-transition, 120ms ease), background-color var(--ui-transition, 120ms ease);
+}
+
+.slm-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.slm-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.slm-btn--ghost:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.slm-btn--primary {
+  border-color: transparent;
+  background: var(--fill-primary, var(--color-primary));
+  color: var(--color-primary-contrast);
+}
+
+.slm-btn--primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--fill-primary-hover, var(--color-primary-hover));
+}
+
+.slm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.slm-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .slm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .slm-btn {
+    width: 100%;
+    height: 40px;
+  }
+}

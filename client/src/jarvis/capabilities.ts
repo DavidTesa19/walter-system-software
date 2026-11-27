@@ -42,12 +42,14 @@ export const CAPABILITIES: JarvisCapability[] = [
     points: [
       'Úprava polí, poznámka, Obor a Zaměření z katalogu, přiřazení lidí.',
       'Nový subjekt i s první zakázkou, upozorní na možné duplicity.',
+      'Subjekt do více sekcí jednou kartou: záznamy vzniknou propojené a synchronizují se; je-li už v druhé sekci, propojí se s ním.',
       'Hromadně jednou kartou: stav, termín, priorita nebo přiřazení až u 50 záznamů najednou.',
       'Každá potvrzená změna je v historii změn pod vaším jménem a značkou AI.',
     ],
     examples: [
       'Přidej poznámku k …',
       'Založ nového klienta …',
+      'Přidej partnera … do Veřejné i Neveřejné.',
       'Přiřaď zakázku … kolegovi …',
       'Všem mým zakázkám po termínu posuň termín na …',
       'Přeřaď všechny zakázky kolegy … na …',

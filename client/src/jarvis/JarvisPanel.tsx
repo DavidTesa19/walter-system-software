@@ -199,6 +199,18 @@ interface PendingAttachment {
 const kindOfFile = (file: File): AttachmentKind =>
   file.type.startsWith('image/') ? 'image' : file.type === 'application/pdf' || /\.pdf$/i.test(file.name) ? 'pdf' : 'text';
 
+const ALSO_SECTION_LABELS: Record<string, string> = { public: 'Veřejné', projects: 'Neveřejné', growth: 'Growth Club' };
+
+// A created subject's rows in the card's further sections: " · Neveřejné PP018 (propojeno s existujícím)".
+const alsoSectionsText = (also: NonNullable<ProposalDecision['created']>['also']) =>
+  (also ?? [])
+    .map((item) => {
+      const label = ALSO_SECTION_LABELS[item.section] ?? item.section;
+      if (item.failed) return ` · ${label}: nepodařilo se`;
+      return ` · ${label}${item.code ? ` ${item.code}` : ''}${item.linked === 'existing' ? ' (propojeno s existujícím)' : ''}`;
+    })
+    .join('');
+
 const DECISION_TEXT: Record<ProposalDecision['status'], string> = {
   partial: 'Provedeno zčásti',
   applied: 'Provedeno',
@@ -369,7 +381,7 @@ function ProposalCard({
       {decision ? (
         <div className={`jarvis-proposal-status jarvis-proposal-status--${decision.status}`}>
           {decision.status === 'applied' ? '✓ ' : ''}
-          {created ? `Vytvořeno: ${created.code}` : DECISION_TEXT[decision.status]}
+          {created ? `Vytvořeno: ${created.code}${alsoSectionsText(created.also)}` : DECISION_TEXT[decision.status]}
           {decision.error && decision.status !== 'rejected' ? `: ${decision.error}` : ''}
           {created && (
             <button type="button" className="jarvis-action jarvis-proposal-open" onClick={openCreated}>

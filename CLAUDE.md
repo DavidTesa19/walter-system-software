@@ -519,9 +519,37 @@ folders and notes), and `/documents/:id/*` by the document's own subject
   Club (`apiPrefix === 'growth'`, left from when linking was Growth ⇄
   Veřejné only), so an edit in Neveřejné never reached the others. The guard
   is `isLinkableNamespace(apiPrefix)` now, in both servers, entities and
-  zakázky. Rows are only linked when created through "Vytvořit i v sekci" /
-  "Zobrazit i v sekci"; two rows made separately (Jarvis creates one section
-  per card) share nothing, and there is no UI to link two existing rows.
+  zakázky.
+- **Linking a row that already exists** (2026-11-27,
+  `server/section-link-match.js`, tested; `usersGrid/sectionLinkMatch.tsx`).
+  "Zobrazit i v sekci X" and "Vytvořit i v sekci X" first ask
+  `GET /api/section-link/candidates` whether X already holds the same
+  subject: same IČO, e-mail, phone (last 9 digits), name with a company that
+  does not contradict, or the same company where at most one row names a
+  person; the app's placeholders ("Nová Společnost", zero phone) never
+  match. With a match the user picks: **Propojit** (attach with `targetId`)
+  or a new copy. Linking puts both rows, and anything already mirroring
+  them, into one `link_id` group holding `mergeLinkedCore`: the row the user
+  started from wins where it has a value, what it lacks comes from the other,
+  and Společnost + Obor and Kraj + Lokalita are each taken whole from the row
+  that has more of them (so the tree and its flat mirrors never disagree).
+  Two groups that share a section cannot be joined (409). Subjects only;
+  their zakázky stay separate.
+  - Candidates and link-existing read and change another section's rows, so
+    they need access to **both** sections and refuse viewers. The older copy
+    path (`attach` without `targetId`) and `detach` have no scope check: a
+    Veřejné-only user can still push a copy into another section. Decide
+    with the user before tightening that.
+  - Unticking "Zobrazit i v sekci X" **deletes** the row in X (that is what a
+    mirror is), also for rows that were linked from existing ones.
+- **Jarvis** creates a subject for several sections with one card
+  (`also_sections` on `propose_create_subject`): confirmed, it creates once
+  and attaches to each further section, linked with the matching row found
+  there when the card was made (`linkTargets`), else as a linked copy; a
+  section that fails is reported on the card (`created.also`). A card for one
+  section warns when the same subject is already in another section the user
+  can open. One card per section made two unlinked rows (the "Nesynchronizace"
+  report).
 
 ## IČO (company registration number)
 

@@ -30,6 +30,7 @@ import {
   otherLinkableNamespaces,
   type LinkableNamespace
 } from "../sectionLink";
+import { attachEntityToSection } from "../sectionLinkMatch";
 import { useDealLink } from "../useDealLink";
 import { uploadDocuments } from "../../utils/uploadDocuments";
 import type { SectionProps } from "./SectionTypes";
@@ -1209,7 +1210,8 @@ const ClientsSectionNew: React.FC<SectionProps> = ({
     setSectionLinkBusyKey(busyKey);
     try {
       if (checked) {
-        await attachSectionLink("entity", "client", linkableNamespace, selectedEntity.id, targetNamespace);
+        // Offers the matching row of that section, if there is one; null: the user backed out.
+        if (!(await attachEntityToSection("client", linkableNamespace, selectedEntity.id, targetNamespace))) return;
       } else {
         await detachSectionLink("entity", "client", linkableNamespace, selectedEntity.id, targetNamespace);
       }
@@ -1682,7 +1684,7 @@ const ClientsSectionNew: React.FC<SectionProps> = ({
       if (linkTargetNamespaces.length > 0 && linkableNamespace && response?.entity?.id) {
         for (const targetNamespace of linkTargetNamespaces) {
           try {
-            await attachSectionLink("entity", "client", linkableNamespace, response.entity.id, targetNamespace);
+            if (!(await attachEntityToSection("client", linkableNamespace, response.entity.id, targetNamespace))) continue;
             if (response.commission?.id) {
               await attachSectionLink("commission", "client", linkableNamespace, response.commission.id, targetNamespace);
             }
@@ -1757,7 +1759,7 @@ const ClientsSectionNew: React.FC<SectionProps> = ({
       if (linkTargetNamespaces.length > 0 && linkableNamespace && entity?.id) {
         for (const targetNamespace of linkTargetNamespaces) {
           try {
-            await attachSectionLink("entity", "client", linkableNamespace, entity.id, targetNamespace);
+            if (!(await attachEntityToSection("client", linkableNamespace, entity.id, targetNamespace))) continue;
           } catch (linkError) {
             console.error("Error linking client to other section:", linkError);
             alert(`Klient byl vytvořen, ale propojení do sekce ${linkableNamespaceLabel(targetNamespace)} se nezdařilo.`);

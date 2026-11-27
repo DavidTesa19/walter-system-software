@@ -48,6 +48,7 @@ import {
   buildTaskProposal,
   buildUpdateProposal,
 } from './proposals.js';
+import { findLinkCandidates } from '../section-link-match.js';
 import { DATE_ONLY, DAY_MS, eventEndLabel, formatPrague, parseDay, parseEventTime, pragueMidnight, pragueParts } from './time.js';
 import {
   CALENDAR_LIMITS,
@@ -578,6 +579,11 @@ const createSubjectInput = z.object({
     .strict()
     .describe('Aspoň jméno nebo společnost.'),
   commission: newCommissionInput.optional().describe('První zakázka subjektu, když o ni uživatel žádá.'),
+  also_sections: z
+    .array(section)
+    .max(2)
+    .optional()
+    .describe('Další sekce, kde má být TENTÝŽ subjekt také vidět. Vznikne propojený záznam a údaje se mezi sekcemi synchronizují. Má-li být subjekt ve více sekcích, je to JEDNA karta s also_sections, nikdy karta pro každou sekci.'),
   ...createSettings,
 }).strict();
 
@@ -624,6 +630,27 @@ async function findSimilarSubjects(ctx, sectionId, roleId, entity) {
   }
   return hits;
 }
+
+// The row of another section that is the same subject as the one being
+// created (the rule the app's own "Zobrazit i v sekci" uses). Archived rows
+// are not offered.
+async function findSameSubject(ctx, sectionId, roleId, entity) {
+  let rows;
+  try {
+    rows = await ctx.api.request('GET', entitiesPath(sectionId, roleId));
+  } catch {
+    return null;
+  }
+  const best = findLinkCandidates(entity, (Array.isArray(rows) ? rows : []).filter((row) => row?.status !== 'archived'))[0];
+  if (!best) return null;
+  return {
+    id: Number(best.row.id),
+    code: best.row.entity_id ?? null,
+    text: `${best.row.entity_id} · ${subjectName(best.row)} (${best.reasons.map((reason) => MATCH_REASONS[reason]).join(', ')})`,
+  };
+}
+
+const MATCH_REASONS = { ico: 'stejné IČO', email: 'stejný e-mail', phone: 'stejný telefon', name: 'stejné jméno', company: 'stejná společnost' };
 
 const assigneeFor = (ctx, input) =>
   input.assign_to_me === false || !ctx.user?.id ? null : { id: ctx.user.id, name: ctx.user.username ? `vám (${ctx.user.username})` : 'vám' };
@@ -1448,7 +1475,9 @@ export const TOOLS = [
   {
     name: 'propose_create_subject',
     description:
-      'Navrhne nový subjekt (klienta, partnera nebo tipaře) v jedné sekci, případně rovnou s první zakázkou. NIC NEZAPISUJE: ' +
+      'Navrhne nový subjekt (klienta, partnera nebo tipaře), případně rovnou s první zakázkou. Má-li být ve více sekcích ' +
+      '(„do Veřejné i Neveřejné“), dej jednu kartu: section je hlavní sekce a ostatní patří do also_sections, záznamy se tím propojí ' +
+      'a budou se synchronizovat. Kartu pro každou sekci zvlášť nedělej, vznikly by dva nepropojené záznamy. NIC NEZAPISUJE: ' +
       'uživatel uvidí kartu s údaji a záznam vznikne, až klikne na Potvrdit. Použij, když o to uživatel žádá („založ klienta…“, ' +
       '„přidej partnera z vizitky“). Nejdřív subjekt vyhledej (search), ať nevzniká dvakrát; má-li firma IČO, ověř ho v ARES ' +
       '(company_registry) a vezmi odtud přesný název a sídlo. Podobné existující záznamy ukáže karta i výsledek – řekni je uživateli. ' +
@@ -1460,6 +1489,7 @@ export const TOOLS = [
     async run(input, ctx) {
       countCreate(ctx);
       assertSection(ctx, input.section);
+      for (const other of input.also_sections ?? []) assertSection(ctx, other);
       let proposal;
       try {
         proposal = buildCreateSubjectProposal({
@@ -1470,19 +1500,45 @@ export const TOOLS = [
           status: input.status,
           assignee: assigneeFor(ctx, input),
           reason: input.reason,
+          alsoSections: input.also_sections,
         });
       } catch (error) {
         if (error instanceof ProposalError) throw new ToolError(error.message);
         throw error;
       }
       const similar = await findSimilarSubjects(ctx, input.section, input.role, proposal.payload.entity);
-      if (similar.length) proposal.warnings = similar.map((hit) => `Podobný záznam už existuje: ${hit}`);
+      const warnings = similar.map((hit) => `Podobný záznam už existuje: ${hit}`);
+      // The same subject in the user's other sections: one the card also
+      // covers is linked with instead of copied; one it does not cover is
+      // pointed out, since two unlinked rows never sync.
+      const linked = [];
+      const elsewhere = [];
+      for (const other of ctx.sections.filter((item) => item !== input.section)) {
+        const same = await findSameSubject(ctx, other, input.role, proposal.payload.entity);
+        if (!same) continue;
+        if ((proposal.alsoSections ?? []).includes(other)) {
+          proposal.linkTargets = { ...(proposal.linkTargets ?? {}), [other]: { id: same.id, code: same.code } };
+          linked.push(`${SECTION_LABELS[other]}: ${same.text}`);
+          warnings.push(`V sekci ${SECTION_LABELS[other]} už je ${same.text}: nový záznam se s ním propojí, druhý tam nevznikne.`);
+        } else {
+          elsewhere.push(`${SECTION_LABELS[other]}: ${same.text}`);
+          warnings.push(`Stejný subjekt už je v sekci ${SECTION_LABELS[other]}: ${same.text}. Tento nový záznam s ním propojený nebude.`);
+        }
+      }
+      if (warnings.length) proposal.warnings = warnings;
       ctx.emitProposal(proposal);
       return {
         navrh: proposal.id,
         novy_zaznam: proposal.label,
         udaje: [...proposal.changes, ...(proposal.commissionChanges ?? [])].map((row) => `${row.label}: ${row.toText}`),
         ...(similar.length ? { podobne_existujici: similar, upozorneni: 'Upozorni uživatele, že podobný záznam už existuje.' } : {}),
+        ...(linked.length ? { propoji_se_s_existujicim: linked } : {}),
+        ...(elsewhere.length
+          ? {
+              stejny_subjekt_v_jine_sekci: elsewhere,
+              rada: 'Řekni to uživateli. Má-li být subjekt v obou sekcích propojený, navrhni kartu znovu s also_sections a tuto ať zamítne.',
+            }
+          : {}),
         stav: PENDING_NOTE,
       };
     },

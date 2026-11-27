@@ -58,7 +58,15 @@ export interface ProposalDecision {
   status: ProposalStatus;
   error?: string;
   /** What a confirmed create made. */
-  created?: { kind: JarvisKind; section: JarvisSection; role: JarvisRole; id: number; code: string };
+  created?: {
+    kind: JarvisKind;
+    section: JarvisSection;
+    role: JarvisRole;
+    id: number;
+    code: string;
+    /** The same subject in the card's further sections (linked rows). */
+    also?: Array<{ section: JarvisSection; id?: number | null; code?: string | null; linked?: 'existing' | 'copy'; failed?: boolean; error?: string }>;
+  };
   /** A bulk card: what happened to each record. */
   results?: Array<{ recordId: number; label: string; status: 'applied' | 'failed'; error?: string }>;
   at: string;
