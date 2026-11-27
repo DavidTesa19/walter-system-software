@@ -347,12 +347,12 @@
 }
 
 .task-btn--primary {
-  background: var(--task-accent);
+  background: var(--fill-primary, var(--task-accent));
   color: var(--color-primary-contrast, #ffffff);
 }
 
 .task-btn--primary:hover:not(:disabled) {
-  background: var(--color-primary-hover, var(--task-accent));
+  background: var(--fill-primary-hover, var(--color-primary-hover, var(--task-accent)));
 }
 
 .task-btn--ghost {

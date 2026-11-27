@@ -1,0 +1,500 @@
+/* The gradient editor inside the palette form (Motivy). Sizes from the
+   --ui-* scale, colours from the palette; the page font is inherited. */
+
+.gradient-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  /* The grid behind see-through colours. */
+  --checker: repeating-conic-gradient(
+      color-mix(in srgb, var(--color-text) 14%, transparent) 0 25%,
+      transparent 0 50%
+    )
+    0 0 / 10px 10px;
+}
+
+.gradient-editor__label,
+.gradient-editor__stops-head > span {
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.gradient-editor__stops-head em {
+  margin-left: 0.3rem;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* ── Type: a segmented control, like the app's tabs ── */
+.gradient-editor__types,
+.gradient-editor__shape {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--ui-radius-md, 8px);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+.gradient-editor__type,
+.gradient-editor__shape button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 0;
+  height: var(--ui-control-h-sm, 28px);
+  padding: 0 0.4rem;
+  border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--ui-transition, 120ms ease), color var(--ui-transition, 120ms ease);
+}
+
+.gradient-editor__type:hover:not(:disabled),
+.gradient-editor__shape button:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.gradient-editor__type.is-active,
+.gradient-editor__shape button.is-active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--ui-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.06));
+}
+
+.gradient-editor__type-sample {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+}
+
+/* ── The gradient as painted, and its angle / centre ── */
+.gradient-editor__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 0.7rem;
+  align-items: stretch;
+}
+
+.gradient-editor__preview {
+  position: relative;
+  min-height: 96px;
+  border-radius: var(--ui-radius-md, 8px);
+  border: 1px solid var(--color-border);
+  background: var(--checker);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.gradient-editor__preview.is-pad {
+  cursor: crosshair;
+}
+
+.gradient-editor__preview-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.gradient-editor__centre {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.55), 0 1px 4px rgba(15, 23, 42, 0.4);
+  pointer-events: none;
+}
+
+.gradient-editor__geometry {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.gradient-editor__angle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.gradient-editor__dial {
+  flex: none;
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  background: var(--color-surface-alt);
+  cursor: grab;
+  touch-action: none;
+}
+
+.gradient-editor__dial:active {
+  cursor: grabbing;
+}
+
+.gradient-editor__dial:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* The hand points up at 0° and turns clockwise, as the angle does in CSS. */
+.gradient-editor__dial-hand {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 2px;
+  height: 22px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  transform-origin: 50% 100%;
+}
+
+.gradient-editor__dial-hand::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.gradient-editor__angle-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.gradient-editor__directions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.gradient-editor__directions button,
+.gradient-editor__tools button,
+.gradient-editor__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color var(--ui-transition, 120ms ease), color var(--ui-transition, 120ms ease);
+}
+
+.gradient-editor__directions button:hover:not(:disabled),
+.gradient-editor__tools button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.gradient-editor__directions button.is-active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text, var(--color-primary));
+}
+
+.gradient-editor__remove:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  color: var(--color-danger);
+}
+
+.gradient-editor button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.gradient-editor__centre-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* A small number with its label in front and its unit behind. */
+.gradient-editor__number {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--ui-text-xs, 11.5px);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.gradient-editor__number input {
+  width: 3.4rem;
+  height: var(--ui-control-h-sm, 28px);
+  box-sizing: border-box;
+  padding: 0 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-sm, 6px);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-variant-numeric: tabular-nums;
+}
+
+.gradient-editor__number input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
+}
+
+.gradient-editor__number em {
+  font-style: normal;
+}
+
+/* ── Stops ── */
+.gradient-editor__stops {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gradient-editor__stops-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.gradient-editor__tools {
+  display: flex;
+  gap: 2px;
+}
+
+/* The bar leaves room at both ends so the outermost handles are whole. */
+.gradient-editor__bar {
+  position: relative;
+  height: 28px;
+  margin: 0 9px 12px;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: var(--checker);
+  box-shadow: 0 0 0 1px var(--color-border);
+  cursor: copy;
+  touch-action: none;
+}
+
+.gradient-editor__bar.is-full {
+  cursor: default;
+}
+
+.gradient-editor__bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.gradient-editor__handle {
+  position: absolute;
+  top: 100%;
+  width: 18px;
+  height: 18px;
+  margin: -8px 0 0 -9px;
+  padding: 0;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(135deg);
+  border: 2px solid #fff;
+  background: var(--stop-color);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.45), 0 1px 3px rgba(15, 23, 42, 0.35);
+  cursor: grab;
+  touch-action: none;
+}
+
+.gradient-editor__handle:active {
+  cursor: grabbing;
+}
+
+.gradient-editor__handle.is-selected {
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--color-primary), 0 2px 6px rgba(15, 23, 42, 0.4);
+}
+
+.gradient-editor__handle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.gradient-editor__handle:disabled {
+  opacity: 1;
+}
+
+.gradient-editor__stop-row,
+.gradient-editor__base {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: var(--ui-control-h-sm, 28px);
+}
+
+.gradient-editor__hint,
+.gradient-editor__base p {
+  margin: 0;
+  font-size: var(--ui-text-xs, 11.5px);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.gradient-editor__base p {
+  flex-basis: 100%;
+}
+
+.gradient-editor__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: var(--ui-control-h-sm, 28px);
+  padding: 0 0.55rem 0 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-sm, 6px);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+}
+
+button.gradient-editor__chip {
+  cursor: pointer;
+}
+
+.gradient-editor__chip.is-active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.gradient-editor__chip i {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+}
+
+.gradient-editor__link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primary-text, var(--color-primary));
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gradient-editor__link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+/* ── Ready-made gradients ── */
+.gradient-editor__presets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gradient-editor__preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.gradient-editor__preset {
+  width: 34px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-sm, 6px);
+  background: var(--checker);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform var(--ui-transition, 120ms ease), border-color var(--ui-transition, 120ms ease);
+}
+
+.gradient-editor__preset span {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gradient-editor__preset:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.gradient-editor__preset:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.gradient-editor__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-warning) 45%, var(--color-border));
+  color: var(--color-text);
+  font-size: var(--ui-text-xs, 11.5px);
+  line-height: 1.4;
+}
+
+.gradient-editor__warning svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-warning);
+}
+
+@media (max-width: 520px) {
+  .gradient-editor__stage {
+    grid-template-columns: 1fr;
+  }
+
+  .gradient-editor__preview {
+    min-height: 84px;
+  }
+
+  /* Easier to grab with a finger. */
+  .gradient-editor__handle {
+    width: 22px;
+    height: 22px;
+    margin: -9px 0 0 -11px;
+  }
+
+  .gradient-editor__number input {
+    font-size: 16px;
+  }
+}
+
+/* A narrow form (a phone, or the two-column page): names only. */
+@media (max-width: 520px) {
+  .gradient-editor__type-sample {
+    display: none;
+  }
+}

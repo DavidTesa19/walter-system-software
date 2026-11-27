@@ -133,10 +133,114 @@
   margin: 0;
 }
 
-.bug-field > span {
+.bug-field > span,
+.bug-field-label {
   font-size: 0.8rem;
   font-weight: 650;
   color: var(--bug-muted);
+}
+
+/* A field's label with an action beside it (Popis and its microphone). */
+.bug-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--ui-control-h-sm);
+}
+
+/* ---------- dictation ---------- */
+
+.bug-dictate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ui-control-h-sm);
+  padding: 0 10px;
+  border: 1px solid var(--bug-border);
+  border-radius: var(--ui-radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--ui-transition), border-color var(--ui-transition), color var(--ui-transition);
+}
+
+.bug-dictate-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bug-muted) 10%, transparent);
+}
+
+.bug-dictate-btn:focus-visible {
+  outline: none;
+  border-color: var(--bug-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bug-accent) 18%, transparent);
+}
+
+.bug-dictate-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.bug-dictate-btn.is-recording {
+  border-color: color-mix(in srgb, var(--bug-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--bug-danger) 10%, transparent);
+  color: var(--bug-danger);
+}
+
+.bug-dictate-btn.is-recording:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bug-danger) 16%, transparent);
+}
+
+.bug-dictation-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--bug-muted);
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+}
+
+.bug-dictation-status.is-recording {
+  color: var(--bug-danger);
+}
+
+/* The ring is the microphone's loudness (--level, 0 to 1, set from script). */
+.bug-dictation-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 0 7px;
+  border-radius: 50%;
+  background: var(--bug-danger);
+  box-shadow: 0 0 0 calc(2px + var(--level, 0) * 5px) color-mix(in srgb, var(--bug-danger) 28%, transparent);
+  transition: box-shadow 90ms linear;
+  animation: bug-dictation-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes bug-dictation-pulse {
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bug-dictation-dot {
+    animation: none;
+  }
+}
+
+.bug-dictation-time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the browser's recognizer has heard so far. */
+.bug-dictation-interim {
+  flex: 1 1 100%;
+  color: var(--bug-muted);
+  font-style: italic;
+  overflow-wrap: anywhere;
 }
 
 .bug-input {
@@ -198,12 +302,12 @@
 }
 
 .bug-btn--primary {
-  background: var(--bug-accent);
+  background: var(--fill-primary, var(--bug-accent));
   color: var(--color-primary-contrast, #ffffff);
 }
 
 .bug-btn--primary:hover:not(:disabled) {
-  background: var(--color-primary-hover, var(--bug-accent));
+  background: var(--fill-primary-hover, var(--color-primary-hover, var(--bug-accent)));
 }
 
 .bug-btn--ghost {
@@ -348,10 +452,39 @@
   font-size: 0.7rem;
 }
 
+/* A picture of the edited report that is still loading. */
+.bug-shot-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  color: var(--bug-muted);
+  font-size: var(--ui-text-xs);
+}
+
+/* Marked for removal; it is deleted when the changes are saved. */
+.bug-shot.is-removed {
+  border-style: dashed;
+}
+
+.bug-shot.is-removed img,
+.bug-shot.is-removed .bug-shot-loading {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.bug-shot.is-removed figcaption {
+  color: var(--bug-danger);
+}
+
 .bug-shot-remove {
   position: absolute;
   top: 4px;
   right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   width: 22px;
   height: 22px;
   border: 0;
@@ -361,6 +494,11 @@
   font-size: 0.95rem;
   line-height: 1;
   cursor: pointer;
+}
+
+.bug-shot-remove:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .bug-shots--large .bug-shot {

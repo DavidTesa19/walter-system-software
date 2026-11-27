@@ -560,6 +560,8 @@ export async function initDatabase() {
       "ALTER TABLE user_palettes ADD COLUMN IF NOT EXISTS is_shared BOOLEAN NOT NULL DEFAULT false",
       // Palettes are public to colleagues unless the owner makes one private.
       "ALTER TABLE user_palettes ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT false",
+      // Motivy › přechody: colours painted as a gradient (palettes/gradients.js); NULL = none.
+      "ALTER TABLE user_palettes ADD COLUMN IF NOT EXISTS gradients JSONB",
       "ALTER TABLE field_options ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
       "ALTER TABLE future_functions ADD COLUMN IF NOT EXISTS priority VARCHAR(50)",
       "ALTER TABLE future_functions ADD COLUMN IF NOT EXISTS complexity VARCHAR(50)",

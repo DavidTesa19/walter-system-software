@@ -52,8 +52,10 @@ export const STATUS_LABELS: Record<BugStatus, string> = {
 
 export const MAX_SCREENSHOTS = 6;
 
-// The section reloads when the floating button sends a report.
+// The section reloads when the floating button sends a report, or when the
+// dialog saves an edit.
 const BUGS_CHANGED_EVENT = 'walter:bugs-changed';
+export const notifyBugsChanged = () => window.dispatchEvent(new Event(BUGS_CHANGED_EVENT));
 export const onBugsChanged = (handler: () => void) => {
   window.addEventListener(BUGS_CHANGED_EVENT, handler);
   return () => window.removeEventListener(BUGS_CHANGED_EVENT, handler);
@@ -81,12 +83,20 @@ export const bugsApi = {
     form.append('viewport', `${window.innerWidth}×${window.innerHeight}`);
     input.screenshots.forEach((file) => form.append('screenshots', file, file.name));
     const report = await apiUpload<BugReport>('/api/bug-reports', form);
-    window.dispatchEvent(new Event(BUGS_CHANGED_EVENT));
+    notifyBugsChanged();
     return report;
   },
   update: (id: number, input: Partial<Pick<BugReport, 'title' | 'description' | 'severity' | 'status' | 'resolutionNote'>>) =>
     apiPatch<BugReport>(`/api/bug-reports/${id}`, input),
   remove: (id: number) => apiDelete(`/api/bug-reports/${id}`),
+  // Both answer with the report as it is afterwards.
+  addScreenshots: (id: number, files: File[]) => {
+    const form = new FormData();
+    files.forEach((file) => form.append('screenshots', file, file.name));
+    return apiUpload<BugReport>(`/api/bug-reports/${id}/screenshots`, form);
+  },
+  removeScreenshot: (reportId: number, screenshotId: number) =>
+    apiDelete<BugReport>(`/api/bug-reports/${reportId}/screenshots/${screenshotId}`),
   screenshot: (reportId: number, screenshotId: number) => apiGetBlob(`/api/bug-reports/${reportId}/screenshots/${screenshotId}`),
 };
 

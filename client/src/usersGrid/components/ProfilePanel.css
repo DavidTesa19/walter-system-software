@@ -14,7 +14,7 @@
 .profile-panel {
   width: min(1200px, calc(95vw / var(--app-zoom, 1)));
   height: 100%;
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   border-left: 1px solid var(--color-border);
   box-shadow: -18px 0 32px rgba(0, 0, 0, 0.18);
   display: flex;
@@ -190,7 +190,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: var(--color-surface);
   font-size: 0.85rem;
   font-weight: 600;
@@ -622,7 +622,7 @@
 .profile-notes__submit {
   align-self: flex-end;
   padding: 0.5rem 1rem;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: white;
   border: none;
   border-radius: 0.5rem;

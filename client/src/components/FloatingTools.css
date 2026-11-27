@@ -79,7 +79,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: var(--color-primary, #2563eb);
+  background: var(--fill-primary, var(--color-primary, #2563eb));
   color: var(--color-primary-contrast, #ffffff);
   font-size: 0.72rem;
   font-weight: 700;
@@ -94,7 +94,7 @@
   flex-direction: column;
   border: 1px solid var(--task-border);
   border-radius: 16px;
-  background: var(--color-surface, #ffffff);
+  background: var(--fill-surface, var(--color-surface, #ffffff));
   box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.45), 0 2px 6px rgba(15, 23, 42, 0.08);
   overflow: hidden;
   animation: tasks-widget-in 0.16s ease-out;
@@ -155,7 +155,7 @@
   min-width: 16px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--task-accent);
+  background: var(--fill-primary, var(--task-accent));
   color: var(--color-primary-contrast, #ffffff);
   font-size: 0.68rem;
   line-height: 1.5;

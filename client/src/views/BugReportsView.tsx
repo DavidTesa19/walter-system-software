@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Pencil } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import BugReportDialog from '../bugs/BugReportDialog';
 import type { BugReport, BugSeverity, BugStatus } from '../bugs/bugsApi';
 import { SEVERITIES, SEVERITY_LABELS, STATUS_LABELS, bugsApi, formatDateTime, onBugsChanged } from '../bugs/bugsApi';
+import { BUTTON_ICON } from '../ui/icons';
 import '../bugs/Bugs.css';
 import './BugReportsView.css';
 
@@ -38,6 +40,8 @@ const BugReportsView: React.FC = () => {
   const [sort, setSort] = useState<'newest' | 'severity'>('newest');
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [reporting, setReporting] = useState(false);
+  // The report open in the dialog's edit mode.
+  const [editing, setEditing] = useState<BugReport | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -162,8 +166,11 @@ const BugReportsView: React.FC = () => {
               expanded={expandedId === report.id}
               onToggle={() => setExpandedId((id) => (id === report.id ? null : report.id))}
               canTriage={canTriage}
+              // Its author, and whoever triages (the server checks the same).
+              canEdit={canTriage || (report.reporterUserId !== null && report.reporterUserId === user?.id)}
               canDelete={user?.role === 'admin' || (report.reporterUserId === user?.id && report.status === 'new')}
               onSave={(input) => save(report, input)}
+              onEdit={() => setEditing(report)}
               onDelete={() => remove(report)}
             />
           ))
@@ -171,6 +178,13 @@ const BugReportsView: React.FC = () => {
       </div>
 
       {reporting && <BugReportDialog viewId="bugs" viewLabel="Hlášení chyb" onClose={() => setReporting(false)} />}
+      {editing && (
+        <BugReportDialog
+          report={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => setReports((list) => list.map((item) => (item.id === saved.id ? saved : item)))}
+        />
+      )}
     </div>
   );
 };
@@ -180,12 +194,14 @@ interface BugReportCardProps {
   expanded: boolean;
   onToggle: () => void;
   canTriage: boolean;
+  canEdit: boolean;
   canDelete: boolean;
   onSave: (input: Parameters<typeof bugsApi.update>[1]) => Promise<void>;
+  onEdit: () => void;
   onDelete: () => void;
 }
 
-const BugReportCard: React.FC<BugReportCardProps> = ({ report, expanded, onToggle, canTriage, canDelete, onSave, onDelete }) => {
+const BugReportCard: React.FC<BugReportCardProps> = ({ report, expanded, onToggle, canTriage, canEdit, canDelete, onSave, onEdit, onDelete }) => {
   const [note, setNote] = useState(report.resolutionNote ?? '');
   useEffect(() => setNote(report.resolutionNote ?? ''), [report.resolutionNote]);
 
@@ -262,10 +278,20 @@ const BugReportCard: React.FC<BugReportCardProps> = ({ report, expanded, onToggl
                 </div>
               )
             )}
-            {canDelete && (
-              <button type="button" className="bug-btn bug-btn--danger" onClick={onDelete}>
-                Smazat hlášení
-              </button>
+            {(canEdit || canDelete) && (
+              <div className="bugs-detail-actions">
+                {canEdit && (
+                  <button type="button" className="bug-btn bug-btn--ghost" onClick={onEdit} title="Upravit název, popis, závažnost a snímky">
+                    <Pencil {...BUTTON_ICON} />
+                    Upravit
+                  </button>
+                )}
+                {canDelete && (
+                  <button type="button" className="bug-btn bug-btn--danger" onClick={onDelete}>
+                    Smazat hlášení
+                  </button>
+                )}
+              </div>
             )}
           </aside>
         </div>

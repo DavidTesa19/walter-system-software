@@ -201,7 +201,11 @@ Phones get the same app: no separate code and no app store. Below 768 px
   are added with the toolbar's "+ Nová událost" (its own full-width row on a
   phone) or a tap: on touch, `dateClick` creates at once (FullCalendar's
   `select` needs a long press there); a mouse click goes through `select`
-  only. The form's date is editable. **Jarvis** and the
+  only. The form's date is editable. Its times are typed (2026-11-27,
+  `components/TimeField.tsx`, parsing in `timeInput.ts`: "1330", "13.30",
+  "9" all work), with a list of times, arrow keys and the old clock face
+  behind the clock icon; moving the start keeps the event's length, and an
+  end before the start is refused rather than saved. **Jarvis** and the
   profile panel are full screen. The profile on a phone (2026-11-13) is one
   scroll (notes at the end, not a fixed half), labels above values, the
   close button in the header's corner and the theme switch hidden (it is in
@@ -346,6 +350,38 @@ under the earliest palette (Postgres: lowest `user_palettes.id`); a team
 palette always shows. Použít / Uložit k sobě copy into the user's own list,
 never a live link.
 
+**Gradients** (2026-11-27, `client/src/theme/gradients.ts`, `GradientEditor.tsx`,
+`server/palettes/gradients.js`, tested): four colours of a palette (primary,
+accent, background, surface) may be painted as a gradient: linear, radial or
+conic, 2–8 stops, angle or centre. Stored as data in `user_palettes.gradients`
+(JSONB, NULL = none; the JSON store keeps it on the palette), never as CSS:
+the browser builds the CSS and every colour goes through colord, the server
+lets only plain colours through (`isPlainColor`), because a palette is shown
+on colleagues' screens. A payload without `gradients` leaves them alone,
+`null` removes them. Gradients are part of a palette's look (`lookKey`,
+`sameLook`) and are copied with it.
+
+- **The flat colour stays as the slot's base.** `--color-*` are always flat
+  (borders, text, `color-mix()` and ag-Grid need a colour). What is *painted*
+  is `--fill-primary`, `--fill-primary-hover`, `--fill-accent`,
+  `--fill-accent-hover`, `--fill-background`, `--fill-surface`: the gradient,
+  or the flat colour when there is none. **A new filled button, badge or bar
+  is `background: var(--fill-primary, var(--color-primary))`**, never
+  `background-color` (a gradient is an image) and never `--color-primary`
+  alone, or it stays flat under a gradient palette.
+- The page gradient is painted once, on `.main-content`; a screen's own root
+  uses `background: var(--page-bg, var(--color-background))`, which turns
+  transparent under a page gradient. The surface gradient goes to the menu,
+  top bar, footer, cards, tiles and dialogs; tables, inputs and the Jarvis
+  stage stay flat on purpose.
+- `--color-primary-contrast` / `--color-accent-contrast` are the ink that
+  reads on every part of the gradient (`inkForGradient`); the form warns
+  when no ink does, or when the page text is weak on a background gradient.
+- The AI proposes flat colours only; adjusting a palette keeps the gradient
+  of every colour it left unchanged (`keepUnchangedGradients`). The edit
+  form also has "Upravit pomocí AI" (changes the draft in place, with undo)
+  and "Kdo ji vidí" (private / colleagues / team), saved with the palette.
+
 ## Search from anywhere (Ctrl/⌘+K, `components/SearchPalette.tsx`)
 
 The "Hledat…" button in the top bar (FloatingTools; an icon in the phone's
@@ -477,6 +513,15 @@ folders and notes), and `/documents/:id/*` by the document's own subject
   user). Check a new guard with a limited-scope user, not an admin.
 - The client hides other sections (`isViewAllowedForScope`); the deal-link
   picker loads every section and skips the ones that answer 403.
+- **Linked rows (`link_id`, `server/section-linking.js`) sync from every
+  section.** Until 2026-11-27 the namespace PUT routes pushed core fields
+  (Obor included) to the linked rows only when the edit was made in Growth
+  Club (`apiPrefix === 'growth'`, left from when linking was Growth ⇄
+  Veřejné only), so an edit in Neveřejné never reached the others. The guard
+  is `isLinkableNamespace(apiPrefix)` now, in both servers, entities and
+  zakázky. Rows are only linked when created through "Vytvořit i v sekci" /
+  "Zobrazit i v sekci"; two rows made separately (Jarvis creates one section
+  per card) share nothing, and there is no UI to link two existing rows.
 
 ## IČO (company registration number)
 
@@ -761,7 +806,17 @@ Screenshots go up as multipart (`reenterRequestContext` after multer) into
 `bug_report_screenshots` (bytea, raster images only, deleted with their
 report, kept out of the change log in `AUDIT_EXCLUDED_TABLES`). Admins and
 managers triage; a report is deleted by an admin, or by its author while
-still `new`.
+still `new`. Since 2026-11-27 the author and the triagers can **edit** a
+report ("Upravit" in its detail opens the same dialog prefilled): title,
+description and severity through the PATCH (an author who is not a triager
+gets 403 for `status` / `resolutionNote`), screenshots through
+`POST /api/bug-reports/:id/screenshots` and
+`DELETE /api/bug-reports/:id/screenshots/:screenshotId` (6 per report,
+counted in the store; a removal in the dialog happens on save). The dialog
+also takes **dictation** ("Diktovat", `bugs/useDictation.ts`): Jarvis's
+`/api/jarvis/transcribe` when the status route says `voice`, else the
+browser's recognizer, else no button; the text goes in at the caret and an
+empty title takes the first sentence (`bugs/dictation.ts`).
 
 The floating buttons sit at z-index 950, under the profile panel. Several
 non-grid screens have buttons in the top-right corner, so `.main-content`

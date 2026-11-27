@@ -376,13 +376,13 @@
 }
 
 .jcc-status--busy::before {
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   box-shadow: 0 0 8px var(--color-primary);
   animation: jorb-breathe 1.2s ease-in-out infinite;
 }
 
 .jcc-status--listening::before {
-  background: var(--color-accent);
+  background: var(--fill-accent, var(--color-accent));
   box-shadow: 0 0 8px var(--color-accent);
 }
 

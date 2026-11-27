@@ -36,6 +36,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: ["Enter"], action: "Odeslat zprávu nebo uložit pole", where: "Shift+Enter = nový řádek" },
   { keys: ["Ctrl+V"], action: "Vložit obrázek ze schránky", where: "hlášení chyby, Budoucí funkce, přílohy pro Jarvise" },
   { keys: ["↑", "↓", "Enter"], action: "Procházet a otevřít výsledky hledání", where: "vyhledávání v levém menu" },
+  { keys: ["↓", "↑"], action: "Posunout čas o čtvrt hodiny později / dřív (s kurzorem v hodinách o hodinu); Enter čas potvrdí", where: "pole Začátek a Konec u události v kalendáři" },
 ];
 
 export interface HelpTopic {
@@ -96,6 +97,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     points: [
       "Událost přidáte tlačítkem „+ Nová událost“, kliknutím (na telefonu klepnutím) do dne nebo času, v týdenním a denním pohledu i tažením přes čas. Kliknutím na událost ji upravíte.",
       "Pohled (měsíc, týden, den, program, rok) přepnete vpravo nahoře; datum události změníte ve formuláři.",
+      "Čas začátku a konce napíšete přímo do pole: „13:30“, „1330“, „13.30“ i jen „9“. Můžete ho také vybrat ze seznamu pod polem (u konce ukazuje i délku události) nebo na ciferníku pod ikonou hodin.",
+      "Když změníte začátek, konec se posune s ním a událost zůstane stejně dlouhá.",
       "Jarvis umí události přidat, posunout i smazat („Připomeň mi zítra v 9 zavolat Novákovi“); smazání vždy potvrzujete vy.",
     ],
   },
@@ -195,6 +198,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     points: [
       "Chybu nahlásíte odkudkoli vlaječkou vpravo nahoře; datum, obrazovka a autor se vyplní samy.",
       "Snímek obrazovky vložíte Ctrl+V, přetažením nebo tlačítkem pro snímek.",
+      "Popis můžete nadiktovat: tlačítko Diktovat u pole Popis, druhým kliknutím nahrávání ukončíte a text se doplní. Je-li název prázdný, vezme se z první věty.",
+      "Odeslané hlášení jde opravit tlačítkem Upravit v jeho detailu (název, popis, závažnost, přidat a odebrat snímky): autor své, admini a manažeři každé.",
       "Hlášení třídí admini a manažeři.",
     ],
   },
@@ -228,6 +233,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Části: Moje palety, Týmové palety (výběr těch nejlepších pro všechny) a Palety kolegů, po jednotlivých lidech.",
       "Vaše palety kolegové vidí automaticky; zámkem u palety ji skryjete. Ikonou týmu ji dáte mezi Týmové palety.",
       "Použít nebo Uložit k sobě vytvoří vaši vlastní kopii: pozdější změny kolegy se vás netýkají.",
+      "Přechody: u Primární barvy, Akcentu, Pozadí a Povrchu přepněte v úpravě palety (tužka) z Plné barvy na Přechod. Lineární, kruhový nebo kuželový, až 8 barev: tažením na liště je posunete, kliknutím do lišty přidáte, barvu vyberete nebo napíšete (#2563eb).",
+      "Přechodem se malují tlačítka, odznaky, pozadí stránky, menu a karty; text, rámečky a tabulky zůstávají v základní (plné) barvě.",
+      "V úpravě palety je i Upravit pomocí AI (jednou větou, co změnit) a Kdo ji vidí: jen já, kolegové, nebo tým.",
     ],
   },
   {

@@ -1,7 +1,7 @@
 .sidebar {
   width: 260px;
   height: calc(100vh / var(--app-zoom, 1));
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
@@ -395,7 +395,7 @@
 }
 
 .sidebar-button--leaf.active::before {
-  background-color: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
 }
 
 .sidebar-button--leaf svg {
@@ -539,7 +539,7 @@
   min-height: calc(calc(100vh / var(--app-zoom, 1)) - var(--app-footer-height) - 8px);
   height: calc(calc(100vh / var(--app-zoom, 1)) - var(--app-footer-height) - 8px);
   max-height: calc(calc(100vh / var(--app-zoom, 1)) - var(--app-footer-height) - 8px);
-  background: var(--color-background);
+  background: var(--fill-background, var(--color-background));
   color: var(--color-text);
   overflow: auto;
   display: flex;
@@ -620,7 +620,7 @@
     height: var(--mobile-topbar-height);
     padding: 0 8px;
     box-sizing: border-box;
-    background: var(--color-surface);
+    background: var(--fill-surface, var(--color-surface));
     border-bottom: 1px solid var(--color-border);
     color: var(--color-text);
   }

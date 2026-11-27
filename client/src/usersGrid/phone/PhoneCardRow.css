@@ -9,7 +9,7 @@
   padding: 8px 10px 8px 12px;
   border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   color: var(--color-text);
   text-align: left;
   cursor: pointer;
@@ -42,7 +42,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   flex: none;
 }
 

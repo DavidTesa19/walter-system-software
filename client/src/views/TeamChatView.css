@@ -3,7 +3,7 @@
   flex: 1;
   height: calc(100vh / var(--app-zoom, 1));
   width: 100%;
-  background-color: var(--color-background);
+  background: var(--page-bg, var(--color-background));
   font-family: var(--font-body);
   overflow: hidden;
 }
@@ -11,7 +11,7 @@
 /* Sidebar */
 .team-chat-sidebar {
   width: 280px;
-  background-color: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
@@ -39,7 +39,7 @@
   height: 32px;
   border-radius: 8px;
   border: none;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: white;
   font-size: 1.25rem;
   font-weight: 600;
@@ -71,7 +71,7 @@
 .no-rooms button {
   margin-top: 1rem;
   padding: 0.5rem 1rem;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: white;
   border: none;
   border-radius: 6px;
@@ -95,7 +95,7 @@
 }
 
 .room-item.active {
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: white;
 }
 
@@ -120,7 +120,7 @@
 }
 
 .unread-badge {
-  background: var(--color-accent);
+  background: var(--fill-accent, var(--color-accent));
   color: white;
   font-size: 0.6875rem;
   font-weight: 700;
@@ -210,7 +210,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: white;
   display: flex;
   align-items: center;
@@ -228,7 +228,7 @@
 .user-badge {
   font-size: 0.625rem;
   padding: 0.125rem 0.375rem;
-  background: var(--color-accent);
+  background: var(--fill-accent, var(--color-accent));
   color: white;
   border-radius: 4px;
   font-weight: 600;
@@ -250,7 +250,7 @@
   justify-content: space-between;
   padding: 1rem 1.5rem;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
 }
 
 .room-title h1 {
@@ -351,7 +351,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--fill-accent, var(--color-accent));
   color: white;
   display: flex;
   align-items: center;
@@ -378,7 +378,7 @@
 }
 
 .message.own .message-bubble {
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: white;
   border-color: var(--color-primary);
   border-bottom-left-radius: 12px;
@@ -600,7 +600,7 @@
 
 .team-chat-input button {
   padding: 0.75rem 1.5rem;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: white;
   border: none;
   border-radius: 8px;
@@ -789,7 +789,7 @@
 }
 
 .modal-content {
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   border-radius: 12px;
   padding: 1.5rem;
   width: 100%;
@@ -885,7 +885,7 @@
 
 .create-btn {
   padding: 0.625rem 1.25rem;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   border: none;
   border-radius: 6px;
   color: white;

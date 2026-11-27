@@ -82,7 +82,7 @@
 }
 
 .bugs-filter-tabs button.is-active {
-  background: var(--bug-accent);
+  background: var(--fill-primary, var(--bug-accent));
   color: var(--color-primary-contrast, #ffffff);
 }
 
@@ -224,6 +224,17 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Upravit and Smazat share a row and wrap when the column is narrow. */
+.bugs-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bugs-detail-actions .bug-btn {
+  flex: 1 1 auto;
 }
 
 .bugs-description {

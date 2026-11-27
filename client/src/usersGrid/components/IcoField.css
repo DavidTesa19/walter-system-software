@@ -122,7 +122,7 @@
 }
 
 .ico-fill-button--primary {
-  background: var(--color-primary, #6366f1);
+  background: var(--fill-primary, var(--color-primary, #6366f1));
   border-color: var(--color-primary, #6366f1);
   color: #fff;
 }

@@ -21,6 +21,7 @@ import { activityListFields } from "./list-fields.js";
 import { registerAresRoutes } from "./ares.js";
 import { registerPaletteAiRoutes } from "./palettes/aiPalette.js";
 import { readVisibility, sharedPalettesFromUsers } from "./palettes/sharing.js";
+import { readGradients } from "./palettes/gradients.js";
 import { registerFinanceRoutes } from "./finance/routes.js";
 import { registerDocumentOverviewRoutes } from "./documents/overview.js";
 import { registerTaskRoutes } from "./tasks/routes.js";
@@ -591,6 +592,11 @@ const sanitizePalettePayload = (body = {}, { partial = false, allowMode = true }
   }
 
   Object.assign(payload, readVisibility(source));
+
+  // Gradients (palettes/gradients.js): only when sent; null removes them.
+  const gradients = readGradients(source);
+  errors.push(...gradients.errors);
+  if (gradients.gradients !== undefined) payload.gradients = gradients.gradients;
 
   return { payload, errors };
 };
@@ -4959,8 +4965,8 @@ const createNamespaceRoutes = (routeConfig, countersStoreKey, ensureFn, apiPrefi
         if (!updated) {
           return res.status(404).json({ error: 'Not found' });
         }
-        if (apiPrefix === 'growth') {
-          propagateLinkedFieldSync(store, 'entity', type, 'growth', updated, payload);
+        if (isLinkableNamespace(apiPrefix)) {
+          propagateLinkedFieldSync(store, 'entity', type, apiPrefix, updated, payload);
         }
         propagateSubjectFieldSync(store, type, apiPrefix, updated, payload);
         if (!writeDb(store)) return res.status(500).json({ error: 'Failed to persist' });
@@ -5116,8 +5122,8 @@ const createNamespaceRoutes = (routeConfig, countersStoreKey, ensureFn, apiPrefi
         if (!updated) {
           return res.status(404).json({ error: 'Not found' });
         }
-        if (apiPrefix === 'growth') {
-          propagateLinkedFieldSync(store, 'commission', type, 'growth', updated, payload);
+        if (isLinkableNamespace(apiPrefix)) {
+          propagateLinkedFieldSync(store, 'commission', type, apiPrefix, updated, payload);
         }
         propagateDealFieldSync(store, apiPrefix, type, updated, payload);
         if (!writeDb(store)) return res.status(500).json({ error: 'Failed to persist' });
@@ -5136,8 +5142,8 @@ const createNamespaceRoutes = (routeConfig, countersStoreKey, ensureFn, apiPrefi
         if (!updated) {
           return res.status(404).json({ error: 'Not found' });
         }
-        if (apiPrefix === 'growth') {
-          propagateLinkedFieldSync(store, 'commission', type, 'growth', updated, payload);
+        if (isLinkableNamespace(apiPrefix)) {
+          propagateLinkedFieldSync(store, 'commission', type, apiPrefix, updated, payload);
         }
         propagateDealFieldSync(store, apiPrefix, type, updated, payload);
         if (!writeDb(store)) return res.status(500).json({ error: 'Failed to persist' });

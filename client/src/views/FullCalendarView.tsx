@@ -11,7 +11,8 @@ import type { EventInput, EventClickArg, DateSelectArg, EventDropArg, EventConte
 import type { DateClickArg, EventResizeDoneArg } from '@fullcalendar/interaction';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import './FullCalendarView.css';
-import ClockTimePicker from '../components/ClockTimePicker';
+import TimeField from '../components/TimeField';
+import { endAfterEndChange, endAfterStartChange, rangeMinutes } from '../components/timeInput';
 import { CALENDAR_CHANGED_EVENT } from '../jarvis/calendarEvents';
 
 // ---------------------------------------------------------------------------
@@ -104,10 +105,6 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onSave, onDele
   const [endTime, setEndTime] = useState('');
   const [color, setColor] = useState(initial?.color ?? EVENT_COLORS[0].value);
   const [description, setDescription] = useState(initial?.description ?? '');
-  
-  // Time Picker State
-  const [showTimePicker, setShowTimePicker] = useState(false);
-  const [timePickerTarget, setTimePickerTarget] = useState<'start' | 'end'>('start');
 
   const titleRef = useRef<HTMLInputElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -158,19 +155,31 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onSave, onDele
     setEndDate(nextEnd);
     emitPreview({ startDate: v, endDate: nextEnd });
   };
-  const updateStartTime = (v: string) => { setStartTime(v); emitPreview({ startTime: v }); };
-  const updateEndTime = (v: string) => { setEndTime(v); emitPreview({ endTime: v }); };
+  // Moving the start keeps the event's length: the end moves with it.
+  const updateStartTime = (v: string) => {
+    const end = endAfterStartChange({ startDate, startTime, endDate, endTime }, v);
+    setStartTime(v);
+    setEndDate(end.endDate);
+    setEndTime(end.endTime);
+    emitPreview({ startTime: v, endDate: end.endDate, endTime: end.endTime });
+  };
+  // The form has no end date: the end's day follows from its time.
+  const updateEndTime = (v: string) => {
+    const end = endAfterEndChange({ startDate, startTime, endDate, endTime }, v);
+    setEndDate(end.endDate);
+    setEndTime(end.endTime);
+    emitPreview({ endDate: end.endDate, endTime: end.endTime });
+  };
   const updateColor = (v: string) => { setColor(v); emitPreview({ color: v }); };
   const updateDescription = (v: string) => { setDescription(v); emitPreview({ description: v }); };
 
   // Outside-click: close only when mousedown is outside the popover
   useEffect(() => {
-    if (!isOpen || showTimePicker) return;
+    if (!isOpen) return;
     const handler = (e: MouseEvent) => {
       if (Date.now() - openedAt.current < 600) return;
-      // If clicking inside the time picker portal (if it were one), ignore.
-      if (document.querySelector('.clock-overlay')?.contains(e.target as Node)) return;
-      
+      // The time fields' list and clock face are inside the popover, so a
+      // click in them is not "outside".
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         onClose();
       }
@@ -178,7 +187,7 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onSave, onDele
     // Use mousedown so it fires before any click handlers inside
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [isOpen, onClose, showTimePicker]);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -235,8 +244,18 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onSave, onDele
 
   if (!isOpen) return null;
 
+  const length = rangeMinutes({ startDate, startTime, endDate, endTime });
+  const endBeforeStart = length != null && length < 0;
+  // Shorter than a day (or no end yet): the end's suggestions count from the start.
+  const countFromStart = length == null || length < 24 * 60;
+  const endOnLaterDay = !!startDate && endDate > startDate;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (endBeforeStart) {
+      document.getElementById('fc-event-end')?.focus();
+      return;
+    }
     const payload: Partial<CalendarEvent> = {
       title: title.trim() || 'Bez názvu',
       allDay: false,
@@ -280,29 +299,36 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onSave, onDele
             onChange={(e) => updateDate(e.target.value)}
           />
 
-          {/* Start time */}
-          <label style={labelStyle}>Začátek</label>
-          <div
-            style={{ ...inputStyle, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-            onClick={() => {
-              setTimePickerTarget('start');
-              setShowTimePicker(true);
-            }}
-          >
-            {startTime || '--:--'}
+          {/* Start and end time: typed, picked from the list, or set on the clock */}
+          <div style={timeRowStyle}>
+            <div style={{ minWidth: 0 }}>
+              <label style={labelStyle} htmlFor="fc-event-start">Začátek</label>
+              <TimeField
+                id="fc-event-start"
+                label="Začátek"
+                value={startTime}
+                onChange={updateStartTime}
+              />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <label style={labelStyle} htmlFor="fc-event-end">
+                Konec
+                {endOnLaterDay && <span style={{ fontWeight: 400 }}> · {formatDayShort(endDate)}</span>}
+              </label>
+              <TimeField
+                id="fc-event-end"
+                label="Konec"
+                value={endTime}
+                onChange={updateEndTime}
+                durationFrom={countFromStart && startTime ? startTime : undefined}
+                pastMidnight={endOnLaterDay}
+                invalid={endBeforeStart}
+              />
+            </div>
           </div>
-
-          {/* End time */}
-          <label style={labelStyle}>Konec</label>
-          <div
-            style={{ ...inputStyle, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-            onClick={() => {
-              setTimePickerTarget('end');
-              setShowTimePicker(true);
-            }}
-          >
-            {endTime || '--:--'}
-          </div>
+          {endBeforeStart && (
+            <div role="alert" style={timeErrorStyle}>Konec je dřív než začátek.</div>
+          )}
 
           {/* Description */}
           <label style={labelStyle}>Popis</label>
@@ -350,21 +376,6 @@ const EventModal: React.FC<EventModalProps> = ({ isOpen, onClose, onSave, onDele
             </button>
           </div>
         </form>
-
-        {showTimePicker && (
-          <ClockTimePicker
-            isOpen={showTimePicker}
-            value={timePickerTarget === 'start' ? startTime : endTime}
-            onClose={() => setShowTimePicker(false)}
-            onChange={(val) => {
-              if (timePickerTarget === 'start') {
-                updateStartTime(val);
-              } else {
-                updateEndTime(val);
-              }
-            }}
-          />
-        )}
       </div>
     </div>
   );
@@ -379,6 +390,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const formatDateLocal = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 const formatTimeLocal = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/** "2026-10-21" → "st 21. 10.": the end's day, when it is not the start's. */
+const formatDayShort = (date: string) => {
+  const d = new Date(`${date}T12:00`);
+  if (Number.isNaN(d.getTime())) return date;
+  return d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' });
+};
 
 /** "YYYY-MM-DDTHH:mm" in local time, which the form reads as it is. */
 const formatLocalDateTime = (d: Date) => `${formatDateLocal(d)}T${formatTimeLocal(d)}`;
@@ -835,9 +853,27 @@ const inputStyle: React.CSSProperties = {
   WebkitTextFillColor: 'var(--color-text)',
 };
 
+// Začátek and Konec side by side. The time fields take the size and surface
+// of the form's other inputs through TimeField.css's variables.
+const timeRowStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+  gap: 12,
+  marginBottom: 4,
+  '--time-field-h': '36px',
+  '--time-field-font': '14px',
+  '--time-field-bg': 'var(--color-surface-alt)',
+} as React.CSSProperties;
+
+const timeErrorStyle: React.CSSProperties = {
+  marginTop: 4,
+  fontSize: 'var(--ui-text-sm)',
+  color: 'var(--color-danger)',
+};
+
 const saveBtnStyle: React.CSSProperties = {
   padding: '8px 20px',
-  background: 'var(--color-primary)',
+  background: 'var(--fill-primary, var(--color-primary))',
   color: 'var(--color-primary-contrast)',
   border: 'none',
   borderRadius: 8,

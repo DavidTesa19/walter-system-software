@@ -19,7 +19,7 @@
   flex-direction: column;
   border-radius: 16px;
   border: 1px solid var(--color-border, rgba(15, 23, 42, 0.14));
-  background: var(--color-surface, #ffffff);
+  background: var(--fill-surface, var(--color-surface, #ffffff));
   color: var(--color-text, #0f172a);
   box-shadow: 0 30px 60px -20px rgba(15, 23, 42, 0.5);
   font-family: var(--font-body, "Sora", "Inter", "Segoe UI", system-ui, sans-serif);
@@ -77,7 +77,7 @@
 
 .help-all {
   border: 1px solid var(--color-primary, #2563eb);
-  background: var(--color-primary, #2563eb);
+  background: var(--fill-primary, var(--color-primary, #2563eb));
   color: #fff;
   border-radius: 10px;
   padding: 7px 14px;

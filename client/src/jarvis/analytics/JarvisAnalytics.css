@@ -159,7 +159,7 @@
   padding: 12px 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--ui-radius-lg);
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   box-shadow: var(--ui-shadow-xs);
 }
 
@@ -238,7 +238,7 @@
   padding: 14px 16px;
   border: 1px solid var(--color-border);
   border-radius: var(--ui-radius-lg);
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   box-shadow: var(--ui-shadow-xs);
 }
 
@@ -402,7 +402,7 @@
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
 }
 
 /* ---------- columns ---------- */
@@ -450,7 +450,7 @@
 
 .jxa-column.is-active .jxa-column-fill,
 .jxa-column:focus-visible .jxa-column-fill {
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
 }
 
 .jxa-column:focus-visible {

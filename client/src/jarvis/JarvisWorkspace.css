@@ -531,12 +531,12 @@
 
 .jws-btn--primary {
   border-color: var(--color-primary);
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: var(--color-primary-contrast, #ffffff);
 }
 
 .jws-btn--primary:hover:not(:disabled) {
-  background: var(--color-primary-hover, var(--color-primary));
+  background: var(--fill-primary-hover, var(--color-primary-hover, var(--color-primary)));
 }
 
 .jws-btn--sm {
@@ -854,7 +854,7 @@
 }
 
 .jws-switch.is-on {
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
 }
 
 .jws-switch.is-on span {

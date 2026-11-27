@@ -11,6 +11,7 @@ import mixPlugin from 'colord/plugins/mix';
 import a11yPlugin from 'colord/plugins/a11y';
 import { useAuth } from '../auth/AuthContext';
 import { ensureFonts } from './fontLoader';
+import { gradientCss, inkForGradient, normalizeGradients, type PaletteGradients } from './gradients';
 
 extend([mixPlugin, a11yPlugin]);
 
@@ -38,6 +39,8 @@ export interface ColorPalette {
   mode: Theme;
   colors: PaletteColors;
   typography?: PaletteTypography;
+  /** Colours painted as a gradient instead of flat (theme/gradients.ts). */
+  gradients?: PaletteGradients | null;
   is_active: boolean;
   /** In the team's "Tým" tab on Motivy. */
   is_shared?: boolean;
@@ -54,6 +57,7 @@ export interface SharedPalette {
   mode: Theme;
   colors: PaletteColors;
   typography?: PaletteTypography;
+  gradients?: PaletteGradients | null;
   /** One of the team's palettes ("Tým"). */
   is_shared?: boolean;
   owner_id: number;
@@ -66,6 +70,8 @@ export type PaletteInput = {
   mode: Theme;
   colors: PaletteColors;
   typography: PaletteTypography;
+  /** null removes every gradient; left out, they stay as they are. */
+  gradients?: PaletteGradients | null;
   is_active?: boolean;
   is_shared?: boolean;
   is_private?: boolean;
@@ -164,9 +170,12 @@ const cloneTypography = (typography: PaletteTypography): PaletteTypography => ({
   body: typography.body
 });
 
+// A palette as the server sent it, made ready to use: fonts filled in and
+// the gradients checked (a stored one that is not a gradient is dropped).
 const ensurePaletteTypography = (palette: ColorPalette): ColorPalette => ({
   ...palette,
-  typography: cloneTypography(palette.typography ?? FALLBACK_TYPOGRAPHY[palette.mode])
+  typography: cloneTypography(palette.typography ?? FALLBACK_TYPOGRAPHY[palette.mode]),
+  gradients: normalizeGradients(palette.gradients) ?? null
 });
 
 const toHslString = (instance: Colord) => instance.toHslString();
@@ -217,7 +226,8 @@ const readableTint = (color: Colord, ground: Colord, mode: Theme) => {
 const computeCssVariables = (
   colors: PaletteColors,
   mode: Theme,
-  typography?: PaletteTypography
+  typography?: PaletteTypography,
+  gradients?: PaletteGradients | null
 ): Record<string, string> => {
   const fallback = FALLBACK_COLORS[mode];
   const fonts = typography ?? FALLBACK_TYPOGRAPHY[mode];
@@ -230,8 +240,14 @@ const computeCssVariables = (
   const muted = ensureColord(colors.muted, fallback.muted);
   const border = ensureColord(colors.border, fallback.border);
 
-  const primaryContrast = readableOn(primary);
-  const accentContrast = readableOn(accent);
+  // A fill painted as a gradient carries a label too: its ink has to read on
+  // every part of the gradient, not only on the flat base colour.
+  const primaryContrast = gradients?.primary
+    ? inkForGradient(gradients.primary, DARK_INK, LIGHT_INK, MIN_INK_CONTRAST)
+    : readableOn(primary);
+  const accentContrast = gradients?.accent
+    ? inkForGradient(gradients.accent, DARK_INK, LIGHT_INK, MIN_INK_CONTRAST)
+    : readableOn(accent);
   const inverseText = background.isLight() ? '#0b1120' : '#f8fafc';
 
   const surfaceAlt = mode === 'dark'
@@ -328,7 +344,29 @@ const computeCssVariables = (
 
   const focusRing = `0 0 0 3px ${alpha(primary.toHslString(), 0.35, fallback.primary)}`;
 
+  // What a slot is *painted* with: its gradient, or the flat colour. The
+  // --color-* tokens stay flat (borders, text and color-mix() need a colour);
+  // --fill-* is for backgrounds only. The hover shade moves every stop the
+  // way the flat colour's hover moves.
+  const hoverShade = (amount: number) => (color: Colord) =>
+    mode === 'dark' ? color.lighten(amount) : color.darken(amount);
+  const fillPrimary = gradients?.primary ? gradientCss(gradients.primary) : primary.toHslString();
+  const fillPrimaryHover = gradients?.primary ? gradientCss(gradients.primary, hoverShade(0.08)) : primaryHover;
+  const fillAccent = gradients?.accent ? gradientCss(gradients.accent) : accent.toHslString();
+  const fillAccentHover = gradients?.accent ? gradientCss(gradients.accent, hoverShade(0.07)) : accentHover;
+  const fillBackground = gradients?.background ? gradientCss(gradients.background) : background.toHslString();
+  const fillSurface = gradients?.surface ? gradientCss(gradients.surface) : surface.toHslString();
+
   return {
+    '--fill-primary': fillPrimary,
+    '--fill-primary-hover': fillPrimaryHover,
+    '--fill-accent': fillAccent,
+    '--fill-accent-hover': fillAccentHover,
+    '--fill-background': fillBackground,
+    '--fill-surface': fillSurface,
+    // A screen's own root paints the page colour; under a page gradient it
+    // must let the gradient (painted once, on .main-content) show through.
+    '--page-bg': gradients?.background ? 'transparent' : background.toHslString(),
     '--color-primary': primary.toHslString(),
     '--color-primary-contrast': primaryContrast,
     '--color-primary-hover': primaryHover,
@@ -362,8 +400,14 @@ const computeCssVariables = (
     '--color-danger': dangerTone.toHslString(),
     '--color-danger-hover': dangerHover.toHslString(),
     '--color-danger-contrast': dangerContrast,
-    '--gradient-primary': `linear-gradient(135deg, ${gradientStart} 0%, ${accent.toHslString()} 100%)`,
-    '--gradient-primary-hover': `linear-gradient(135deg, ${gradientHoverStart} 0%, ${accentHover} 100%)`,
+    // The app's own decorative gradient (primary into accent), unless the
+    // palette brings its own for the primary colour.
+    '--gradient-primary': gradients?.primary
+      ? fillPrimary
+      : `linear-gradient(135deg, ${gradientStart} 0%, ${accent.toHslString()} 100%)`,
+    '--gradient-primary-hover': gradients?.primary
+      ? fillPrimaryHover
+      : `linear-gradient(135deg, ${gradientHoverStart} 0%, ${accentHover} 100%)`,
     '--gradient-surface': `linear-gradient(135deg, ${mixColors(
       surface.toHslString(),
       background.toHslString(),
@@ -382,7 +426,7 @@ const computeCssVariables = (
 const applyPaletteToDocument = (mode: Theme, palette?: ColorPalette | null) => {
   const resolvedColors = palette?.colors ?? FALLBACK_COLORS[mode];
   const resolvedTypography = palette?.typography ?? FALLBACK_TYPOGRAPHY[mode];
-  const variables = computeCssVariables(resolvedColors, mode, resolvedTypography);
+  const variables = computeCssVariables(resolvedColors, mode, resolvedTypography, normalizeGradients(palette?.gradients));
   const root = document.documentElement;
   // The palette's fonts are files of our own, loaded once it uses them.
   ensureFonts([resolvedTypography.heading, resolvedTypography.subheading, resolvedTypography.body]);

@@ -20,7 +20,7 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--ui-radius-lg, 12px);
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   color: var(--color-text);
   box-shadow: var(--ui-shadow-pop, 0 12px 32px -12px rgba(15, 23, 42, 0.35));
 }

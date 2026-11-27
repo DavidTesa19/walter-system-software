@@ -7,7 +7,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { colord } from 'colord';
+import { Sparkles } from 'lucide-react';
 import { apiUpload } from '../utils/api';
+import { TAB_ICON } from '../ui/icons';
+import { keepUnchangedGradients, type PaletteGradients } from './gradients';
 import type { ColorPalette, PaletteColors, PaletteTypography, Theme } from './ThemeContext';
 
 export interface AiPaletteProposal {
@@ -15,9 +18,35 @@ export interface AiPaletteProposal {
   mode: Theme;
   colors: PaletteColors;
   typography: PaletteTypography;
+  /** The edited palette's gradients whose colour the AI left alone (the AI
+   *  itself proposes flat colours only). */
+  gradients?: PaletteGradients;
   note: string;
   warnings: string[];
 }
+
+/** What "upravit" starts from: a saved palette, or the form's draft. */
+export interface AiPaletteBase {
+  name: string;
+  mode: Theme;
+  colors: PaletteColors;
+  typography?: PaletteTypography;
+}
+
+// One change to an existing look, in words. Saved palettes keep colours as
+// hsl(…); the AI works in #rrggbb.
+const requestAdjustment = (base: AiPaletteBase, description: string) => {
+  const form = new FormData();
+  form.append('description', description.trim());
+  form.append('mode', base.mode);
+  const colors = Object.fromEntries(Object.entries(base.colors).map(([key, value]) => [key, colord(value).toHex().slice(0, 7)]));
+  form.append('base', JSON.stringify({ name: base.name, colors, typography: base.typography }));
+  return apiUpload<AiPaletteProposal>('/api/palettes/ai', form);
+};
+
+// A photo straight from an iPhone or a Mac is often HEIC, which only Safari
+// can open; say so instead of the general "not an image".
+const isHeic = (file: File) => /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
 
 interface AiPaletteBoxProps {
   defaultMode: Theme;
@@ -72,7 +101,13 @@ const toPng = async (file: File) => {
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('Soubor není obrázek, který prohlížeč umí otevřít (zkuste PNG, JPG, WebP nebo SVG).'));
+      reject(
+        new Error(
+          isHeic(file)
+            ? 'Fotku ve formátu HEIC tento prohlížeč neumí otevřít. Uložte ji jako JPG nebo PNG (nebo vložte snímek obrazovky přes Ctrl+V) a zkuste to znovu.'
+            : 'Soubor není obrázek, který prohlížeč umí otevřít (zkuste PNG, JPG, WebP nebo SVG).'
+        )
+      );
     };
     image.src = url;
   });
@@ -139,20 +174,17 @@ export default function AiPaletteBox({ defaultMode, disabled, palettes, onPropos
     setBusy(true);
     setError(null);
     try {
-      const form = new FormData();
-      form.append('description', description.trim());
       if (editing && base) {
-        form.append('mode', base.mode);
-        // Saved palettes keep colours as hsl(…); the AI works in #rrggbb.
-        const colors = Object.fromEntries(Object.entries(base.colors).map(([key, value]) => [key, colord(value).toHex().slice(0, 7)]));
-        form.append('base', JSON.stringify({ name: base.name, colors, typography: base.typography }));
+        const proposal = await requestAdjustment(base, description);
+        onProposal({ ...proposal, gradients: keepUnchangedGradients(base.colors, base.gradients, proposal.colors) });
       } else {
+        const form = new FormData();
+        form.append('description', description.trim());
         form.append('website', website.trim());
         form.append('mode', mode);
         if (logo) form.append('logo', logo, 'logo.png');
+        onProposal(await apiUpload<AiPaletteProposal>('/api/palettes/ai', form));
       }
-      const proposal = await apiUpload<AiPaletteProposal>('/api/palettes/ai', form);
-      onProposal(proposal);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Návrh se nepodařilo vytvořit.');
     } finally {
@@ -321,5 +353,88 @@ export default function AiPaletteBox({ defaultMode, disabled, palettes, onPropos
         </button>
       </div>
     </section>
+  );
+}
+
+/**
+ * "Upravit pomocí AI" inside the palette's own edit form: one sentence of
+ * what to change, and the form's colours and fonts change in place (nothing
+ * is saved until the user saves the form).
+ */
+export function AiAdjustInline({
+  base,
+  disabled,
+  onResult,
+}: {
+  base: AiPaletteBase;
+  disabled?: boolean;
+  onResult: (proposal: AiPaletteProposal) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const canSubmit = Boolean(text.trim()) && !busy && !disabled;
+
+  const submit = async () => {
+    if (!canSubmit) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onResult(await requestAdjustment(base, text));
+      setText('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Úpravu se nepodařilo vytvořit.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button type="button" className="ai-adjust__open" onClick={() => setOpen(true)} disabled={disabled}>
+        <Sparkles {...TAB_ICON} />
+        Upravit pomocí AI
+      </button>
+    );
+  }
+
+  return (
+    <div className="ai-adjust">
+      <label className="ai-adjust__label" htmlFor={`ai-adjust-${base.mode}`}>
+        <Sparkles {...TAB_ICON} />
+        Co má AI na tomto motivu změnit
+      </label>
+      <div className="ai-adjust__row">
+        <input
+          id={`ai-adjust-${base.mode}`}
+          type="text"
+          className="palette-form__input"
+          value={text}
+          maxLength={1000}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void submit();
+            }
+          }}
+          placeholder="např. tmavší, teplejší akcent, víc kontrastu"
+          disabled={busy || disabled}
+          autoFocus
+        />
+        <button type="button" className="ai-adjust__submit" onClick={submit} disabled={!canSubmit}>
+          {busy ? 'Upravuji…' : 'Upravit'}
+        </button>
+        <button type="button" className="ai-adjust__close" onClick={() => setOpen(false)} disabled={busy} aria-label="Zavřít úpravu pomocí AI">
+          ×
+        </button>
+      </div>
+      <p className="ai-adjust__hint">
+        Změní barvy a písma přímo v tomto formuláři; uloží se až tlačítkem Uložit. Přechody zůstanou u barev, které AI nezmění.
+        {busy ? ' Trvá to do půl minuty.' : ''}
+      </p>
+      {error ? <div className="ai-palette__error" role="alert">{error}</div> : null}
+    </div>
   );
 }

@@ -12,14 +12,17 @@
 // Using a colleague's palette makes a copy in the user's own list, so the
 // owner's later edits or deletion never change anybody else's look.
 
+import { gradientsKey, parseGradients } from './gradients.js';
+
 const COLOR_KEYS = ['primary', 'accent', 'background', 'surface', 'text', 'muted', 'border'];
 
 const parse = (value) => (typeof value === 'string' ? JSON.parse(value) : value);
 
-/** Mode and colours, spacing and case ignored: what a palette looks like. */
+/** Mode, colours (spacing and case ignored) and gradients: what a palette
+ *  looks like. A starter palette given a gradient is no longer a starter. */
 export const lookKey = (palette) =>
   `${palette?.mode === 'dark' ? 'dark' : 'light'}|${COLOR_KEYS.map((key) =>
-    String(parse(palette?.colors)?.[key] ?? '').replace(/\s+/g, '').toLowerCase()).join('|')}`;
+    String(parse(palette?.colors)?.[key] ?? '').replace(/\s+/g, '').toLowerCase()).join('|')}|${gradientsKey(palette?.gradients)}`;
 
 /** Plain shape of a palette as the other users see it. */
 export const toSharedPalette = (palette, owner) => ({
@@ -28,6 +31,7 @@ export const toSharedPalette = (palette, owner) => ({
   mode: palette.mode === 'dark' ? 'dark' : 'light',
   colors: palette.colors,
   typography: palette.typography,
+  gradients: parseGradients(palette.gradients),
   is_shared: Boolean(palette.is_shared),
   owner_id: owner.id,
   owner_name: owner.username,
@@ -83,7 +87,7 @@ export function sharedPalettesFromUsers(users, selfId, starters = []) {
 export async function sharedPalettesFromDb(query, selfId, starters = []) {
   const [{ rows }, seeds] = await Promise.all([
     query(
-      `SELECT p.id, p.name, p.mode, p.colors, p.typography, p.is_shared, p.updated_at,
+      `SELECT p.id, p.name, p.mode, p.colors, p.typography, p.gradients, p.is_shared, p.updated_at,
               u.id AS owner_id, u.username AS owner_name
          FROM user_palettes p
          JOIN users u ON u.id = p.user_id

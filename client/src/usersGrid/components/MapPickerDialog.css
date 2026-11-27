@@ -18,7 +18,7 @@
   width: min(760px, 100%);
   max-height: min(640px, 100%);
   overflow: hidden;
-  background: var(--color-surface, #ffffff);
+  background: var(--fill-surface, var(--color-surface, #ffffff));
   border: 1px solid var(--color-border, #e2e8f0);
   border-radius: 0.75rem;
   box-shadow: var(--color-shadow-lg, 0 24px 60px rgba(15, 23, 42, 0.28));
@@ -170,7 +170,7 @@
 
 .map-picker__button.is-primary {
   border-color: var(--color-primary, #2563eb);
-  background: var(--color-primary, #2563eb);
+  background: var(--fill-primary, var(--color-primary, #2563eb));
   color: #ffffff;
 }
 

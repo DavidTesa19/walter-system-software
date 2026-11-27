@@ -173,6 +173,51 @@ export function createPgBugReportStore(pool) {
       return rowCount > 0;
     },
 
+    // More pictures for an existing report. The report's row is locked while
+    // they are counted, so two uploads at once cannot pass the maximum together.
+    async addScreenshots(id, files, max) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const { rows } = await client.query(`SELECT id FROM bug_reports WHERE id = $1 FOR UPDATE`, [id]);
+        const { rows: counted } = await client.query(
+          `SELECT count(*)::int AS count FROM bug_report_screenshots WHERE bug_report_id = $1`,
+          [id]
+        );
+        const error = !rows[0] ? 'not_found' : counted[0].count + files.length > max ? 'too_many' : null;
+        if (error) {
+          await client.query('ROLLBACK');
+          return { error };
+        }
+        for (const file of files) {
+          await client.query(
+            `INSERT INTO bug_report_screenshots (bug_report_id, filename, mime_type, size_bytes, data)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [id, file.filename, file.mimeType, file.buffer.length, file.buffer]
+          );
+        }
+        await client.query(`UPDATE bug_reports SET updated_at = now() WHERE id = $1`, [id]);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+      return { report: await this.getReport(id) };
+    },
+
+    // The report as it is afterwards; null when it has no such picture.
+    async deleteScreenshot(reportId, screenshotId) {
+      const { rowCount } = await pool.query(
+        `DELETE FROM bug_report_screenshots WHERE id = $1 AND bug_report_id = $2`,
+        [screenshotId, reportId]
+      );
+      if (!rowCount) return null;
+      await pool.query(`UPDATE bug_reports SET updated_at = now() WHERE id = $1`, [reportId]);
+      return this.getReport(reportId);
+    },
+
     async getScreenshot(reportId, screenshotId) {
       const { rows } = await pool.query(
         `SELECT filename, mime_type, data FROM bug_report_screenshots WHERE id = $1 AND bug_report_id = $2`,
@@ -201,6 +246,20 @@ export function createFileBugReportStore(dataDir) {
     ...report,
     screenshots: data.screenshots.filter((shot) => shot.bugReportId === report.id).map(toScreenshotMeta),
   });
+  // Stored under the column names, so toScreenshotMeta reads both stores.
+  const pushScreenshots = (data, reportId, files) => {
+    for (const shot of files) {
+      data.screenshots.push({
+        id: data.nextScreenshotId,
+        bugReportId: reportId,
+        filename: shot.filename,
+        mime_type: shot.mimeType,
+        size_bytes: shot.buffer.length,
+        data: shot.buffer.toString('base64'),
+      });
+      data.nextScreenshotId += 1;
+    }
+  };
   const blankReport = {
     description: null, severity: 'medium', status: 'new', reporterUserId: null, reporterName: null, viewId: null,
     viewLabel: null, pageUrl: null, userAgent: null, viewport: null, resolutionNote: null, resolvedAt: null,
@@ -227,18 +286,7 @@ export function createFileBugReportStore(dataDir) {
       const report = { id: data.nextId, ...blankReport, ...pick(input), createdAt: now, updatedAt: now };
       data.nextId += 1;
       data.reports.push(report);
-      // Stored under the column names, so toScreenshotMeta reads both stores.
-      for (const shot of files) {
-        data.screenshots.push({
-          id: data.nextScreenshotId,
-          bugReportId: report.id,
-          filename: shot.filename,
-          mime_type: shot.mimeType,
-          size_bytes: shot.buffer.length,
-          data: shot.buffer.toString('base64'),
-        });
-        data.nextScreenshotId += 1;
-      }
+      pushScreenshots(data, report.id, files);
       write(data);
       return withScreenshots(data, report);
     },
@@ -260,6 +308,29 @@ export function createFileBugReportStore(dataDir) {
       data.screenshots = data.screenshots.filter((shot) => shot.bugReportId !== id);
       write(data);
       return removed;
+    },
+
+    async addScreenshots(id, files, max) {
+      const data = read();
+      const report = data.reports.find((item) => item.id === id);
+      if (!report) return { error: 'not_found' };
+      const count = data.screenshots.filter((shot) => shot.bugReportId === id).length;
+      if (count + files.length > max) return { error: 'too_many' };
+      pushScreenshots(data, id, files);
+      report.updatedAt = new Date().toISOString();
+      write(data);
+      return { report: withScreenshots(data, report) };
+    },
+
+    async deleteScreenshot(reportId, screenshotId) {
+      const data = read();
+      const report = data.reports.find((item) => item.id === reportId);
+      const next = data.screenshots.filter((shot) => !(shot.id === screenshotId && shot.bugReportId === reportId));
+      if (!report || next.length === data.screenshots.length) return null;
+      data.screenshots = next;
+      report.updatedAt = new Date().toISOString();
+      write(data);
+      return withScreenshots(data, report);
     },
 
     async getScreenshot(reportId, screenshotId) {

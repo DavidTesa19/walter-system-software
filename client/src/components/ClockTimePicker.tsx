@@ -1,5 +1,5 @@
 // src/components/ClockTimePicker.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ThemeToggleButton from './ThemeToggleButton';
 import './ClockTimePicker.css';
 
@@ -31,6 +31,17 @@ const ClockTimePickerDialog: React.FC<ClockTimePickerProps> = ({
   const [hours, setHours] = useState(initial.h);
   const [minutes, setMinutes] = useState(initial.m);
   const [mode, setMode] = useState<'h' | 'm'>('h');
+
+  // Escape closes the clock, and only the clock: not the form under it.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [onClose]);
 
   // Constants
   const SIZE = 240; // Diameter
@@ -247,8 +258,11 @@ const ClockTimePickerDialog: React.FC<ClockTimePickerProps> = ({
 
   return (
     <div className="clock-overlay" onClick={onClose}>
-      <div 
-        className="clock-modal" 
+      <div
+        className="clock-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Výběr času na ciferníku"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="clock-header">
@@ -314,8 +328,10 @@ const ClockTimePickerDialog: React.FC<ClockTimePickerProps> = ({
         </div>
 
         <div className="clock-actions">
-          <button className="clock-btn" onClick={onClose}>Cancel</button>
-          <button className="clock-btn" onClick={handleSave}>OK</button>
+          {/* type="button": the picker also opens inside a form (TimeField),
+              where a plain button would send the form. */}
+          <button type="button" className="clock-btn" onClick={onClose}>Zrušit</button>
+          <button type="button" className="clock-btn" onClick={handleSave}>OK</button>
         </div>
       </div>
     </div>

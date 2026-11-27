@@ -14,7 +14,7 @@
   box-sizing: border-box;
   color: var(--color-text, #0f172a);
   font-family: var(--font-body, "Sora", "Inter", "Segoe UI", sans-serif);
-  background: var(--color-background, #f8fafc);
+  background: var(--page-bg, var(--color-background, #f8fafc));
 }
 
 .dq-header {

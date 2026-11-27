@@ -9,7 +9,7 @@
   gap: 1rem;
   padding: 0.5rem 1.5rem 1.5rem;
   color: var(--color-text);
-  background: var(--color-background);
+  background: var(--page-bg, var(--color-background));
   min-height: calc(100vh / var(--app-zoom, 1));
   box-sizing: border-box;
 }
@@ -172,7 +172,7 @@
 
 /* One colleague's palettes. */
 .palette-shared__owner {
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   border: 1px solid var(--color-border);
   border-radius: var(--ui-radius-lg, 12px);
   padding: 0.75rem;
@@ -231,7 +231,7 @@
 }
 
 .palette-column {
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   border: 1px solid var(--color-border);
   border-radius: var(--ui-radius-lg, 12px);
   padding: 0.75rem;
@@ -305,7 +305,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--ui-radius-md, 8px);
   padding: 0.5rem;
-  background: var(--color-surface);
+  background: var(--fill-surface, var(--color-surface));
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -1000,13 +1000,13 @@
   padding: 0.65rem 1.1rem;
   font-weight: 600;
   cursor: pointer;
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: var(--color-primary-contrast);
   transition: background-color 0.2s ease;
 }
 
 .palette-form__actions button:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  background: var(--fill-primary-hover, var(--color-primary-hover));
 }
 
 .palette-form__actions button:disabled {
@@ -1264,7 +1264,7 @@
   padding: 9px 18px;
   border-radius: 10px;
   border: 1px solid var(--color-primary, #2563eb);
-  background: var(--color-primary, #2563eb);
+  background: var(--fill-primary, var(--color-primary, #2563eb));
   color: #fff;
   font: inherit;
   font-weight: 600;
@@ -1510,3 +1510,250 @@
 .palette-card__strip-group { display: flex; flex: 1; border-radius: 4px; overflow: hidden; border: 1px solid var(--color-border); }
 .palette-card__strip-group.is-main { flex: 1.6; }
 .palette-card__strip-group span { flex: 1; }
+
+/* ---- Gradients, typed colours, sharing and AI inside the form (2026-11-27) ---- */
+
+/* Plná barva / Přechod, and Kdo ji vidí: the app's segmented control. */
+.palette-form__fill {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--ui-radius-md, 8px);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+.palette-form__fill button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 0;
+  height: var(--ui-control-h-sm, 28px);
+  padding: 0 0.5rem;
+  border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--ui-transition, 120ms ease), color var(--ui-transition, 120ms ease);
+}
+
+.palette-form__fill button:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.palette-form__fill button.is-active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--ui-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.06));
+}
+
+.palette-form__fill button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.palette-form__fill-sample {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+}
+
+.palette-form__fill-note {
+  margin: 0;
+  font-size: var(--ui-text-xs, 11.5px);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+/* What the picker is changing, with the colour as text to type or paste. */
+.palette-form__target {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.palette-form__target label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.palette-form__target-swatch {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ui-radius-sm, 6px);
+  border: 1px solid var(--color-border);
+}
+
+.palette-form__input.palette-form__color-input {
+  flex: none;
+  width: 9.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* With the transparency slider under the hue slider. */
+.palette-form__picker-widget.palette-form__picker-widget--alpha {
+  height: 164px;
+}
+
+.palette-form__sharing {
+  display: flex;
+  flex-direction: column;
+}
+
+.palette-form__ai-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.palette-form__undo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: var(--ui-control-h-sm, 28px);
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-sm, 6px);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.palette-form__undo:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+/* "Upravit pomocí AI" inside the form. */
+.ai-adjust__open {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: var(--ui-control-h-sm, 28px);
+  padding: 0 0.65rem;
+  border: 1px dashed color-mix(in srgb, var(--color-primary) 60%, var(--color-border));
+  border-radius: var(--ui-radius-sm, 6px);
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+  color: var(--color-primary-text, var(--color-primary));
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-adjust__open:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ai-adjust {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: var(--ui-radius-md, 8px);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+  background: color-mix(in srgb, var(--color-primary) 4%, var(--color-surface));
+}
+
+.ai-adjust__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.ai-adjust__label svg {
+  color: var(--color-primary-text, var(--color-primary));
+}
+
+.ai-adjust__row {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.ai-adjust__row .palette-form__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-adjust__submit {
+  flex: none;
+  height: var(--ui-control-h, 32px);
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: var(--fill-primary, var(--color-primary));
+  color: var(--color-primary-contrast);
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-adjust__submit:hover:not(:disabled) {
+  background: var(--fill-primary-hover, var(--color-primary-hover));
+}
+
+.ai-adjust__submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ai-adjust__close {
+  flex: none;
+  width: var(--ui-control-h, 32px);
+  height: var(--ui-control-h, 32px);
+  border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--ui-text-lg, 15px);
+  cursor: pointer;
+}
+
+.ai-adjust__close:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.ai-adjust__hint {
+  margin: 0;
+  font-size: var(--ui-text-xs, 11.5px);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 520px) {
+  .palette-form__input.palette-form__color-input,
+  .ai-adjust__row .palette-form__input {
+    font-size: 16px;
+  }
+}
+
+/* react-colorful sets its own 200 px width with the same weight; the picker
+   fills the form's width. */
+.palette-form__picker .palette-form__picker-widget {
+  width: 100%;
+}

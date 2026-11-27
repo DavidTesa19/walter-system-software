@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { colord } from 'colord';
-import { HslStringColorPicker } from 'react-colorful';
+import { HslaStringColorPicker, HslStringColorPicker } from 'react-colorful';
 import {
   useTheme,
   type PaletteColors,
@@ -10,8 +10,25 @@ import {
   type SharedPalette,
   type Theme
 } from './ThemeContext';
-import { Check, Copy, Lock, LockOpen, Pencil, Plus, Trash2, Users } from 'lucide-react';
-import AiPaletteBox, { type AiPaletteProposal } from './AiPaletteBox';
+import { Check, Copy, Lock, LockOpen, Pencil, Plus, Trash2, Undo2, Users } from 'lucide-react';
+import AiPaletteBox, { AiAdjustInline, type AiPaletteProposal } from './AiPaletteBox';
+import GradientEditor, { type GradientTarget } from './GradientEditor';
+import {
+  gradientBase,
+  gradientCss,
+  gradientPresets,
+  gradientsPayload,
+  inkForGradient,
+  isGradientSlot,
+  keepUnchangedGradients,
+  normalizeGradients,
+  sameGradients,
+  updateStop,
+  worstContrast,
+  type GradientSlot,
+  type GradientSpec,
+  type PaletteGradients
+} from './gradients';
 import { TAB_ICON } from '../ui/icons';
 import { apiGet } from '../utils/api';
 import { ensureFonts } from './fontLoader';
@@ -22,7 +39,12 @@ type PaletteDraft = {
   mode: Theme;
   colors: PaletteColors;
   typography: PaletteTypography;
+  /** Colours painted as a gradient; a slot without one is flat. */
+  gradients: PaletteGradients;
   is_active: boolean;
+  /** Who sees it: only the owner (private), colleagues, or the team's list. */
+  is_shared: boolean;
+  is_private: boolean;
 };
 
 const COLOR_FIELDS: Array<{ key: keyof PaletteColors; label: string; description: string }> = [
@@ -111,18 +133,24 @@ const createDraftFromPalette = (palette: ColorPalette): PaletteDraft => ({
   mode: palette.mode,
   colors: { ...palette.colors },
   typography: { ...(palette.typography ?? TEMPLATE_TYPOGRAPHY[palette.mode]) },
-  is_active: palette.is_active
+  gradients: { ...(normalizeGradients(palette.gradients) ?? {}) },
+  is_active: palette.is_active,
+  is_shared: Boolean(palette.is_shared) && !palette.is_private,
+  is_private: Boolean(palette.is_private)
 });
 
 const createTemplateDraft = (
   mode: Theme,
-  base?: { colors: PaletteColors; typography: PaletteTypography }
+  base?: { colors: PaletteColors; typography: PaletteTypography; gradients?: PaletteGradients }
 ): PaletteDraft => ({
   name: mode === 'light' ? 'Nová světlá paleta' : 'Nová tmavá paleta',
   mode,
   colors: { ...(base?.colors ?? TEMPLATE_COLORS[mode]) },
   typography: { ...(base?.typography ?? TEMPLATE_TYPOGRAPHY[mode]) },
-  is_active: false
+  gradients: { ...(base?.gradients ?? {}) },
+  is_active: false,
+  is_shared: false,
+  is_private: false
 });
 
 /** A palette in Týmové palety: one of the user's own, or a colleague's. */
@@ -131,9 +159,11 @@ type TeamPalette = { palette: ColorPalette | SharedPalette; own: boolean };
 const plural = (count: number) => (count === 1 ? 'paleta' : count >= 2 && count <= 4 ? 'palety' : 'palet');
 
 // Same look as one of the user's own palettes: a copy already made.
-const sameLook = (a: { mode: Theme; colors: PaletteColors }, b: { mode: Theme; colors: PaletteColors }) =>
+type Look = { mode: Theme; colors: PaletteColors; gradients?: PaletteGradients | null };
+const sameLook = (a: Look, b: Look) =>
   a.mode === b.mode &&
-  COLOR_FIELDS.every(({ key }) => colord(a.colors[key]).toHex() === colord(b.colors[key]).toHex());
+  COLOR_FIELDS.every(({ key }) => colord(a.colors[key]).toHex() === colord(b.colors[key]).toHex()) &&
+  sameGradients(normalizeGradients(a.gradients), normalizeGradients(b.gradients));
 
 const PaletteManager: React.FC = () => {
   const {
@@ -209,7 +239,10 @@ const PaletteManager: React.FC = () => {
           COLOR_FIELDS.map(field => [field.key, normalizeColorValue(proposal.colors[field.key])])
         ) as unknown as PaletteColors,
         typography: { ...proposal.typography },
-        is_active: false
+        gradients: { ...(proposal.gradients ?? {}) },
+        is_active: false,
+        is_shared: false,
+        is_private: false
       }
     }));
     setAiNotes(prev => ({ ...prev, [mode]: { note: proposal.note, warnings: proposal.warnings ?? [] } }));
@@ -280,7 +313,8 @@ const PaletteManager: React.FC = () => {
       colors: active ? { ...active.colors } : TEMPLATE_COLORS[mode],
       typography: active?.typography
         ? { ...active.typography }
-        : TEMPLATE_TYPOGRAPHY[mode]
+        : TEMPLATE_TYPOGRAPHY[mode],
+      gradients: normalizeGradients(active?.gradients) ?? {}
     };
   };
 
@@ -335,7 +369,10 @@ const PaletteManager: React.FC = () => {
         mode,
         colors: draft.colors,
         typography: draft.typography,
-        is_active: draft.is_active
+        gradients: gradientsPayload(draft.gradients),
+        is_active: draft.is_active,
+        is_shared: draft.is_shared,
+        is_private: draft.is_private
       };
       const created = await createPalette(payload);
       setDrafts(prev => ({ ...prev, [mode]: null }));
@@ -368,7 +405,10 @@ const PaletteManager: React.FC = () => {
         name: editingDraft.value.name.trim(),
         colors: editingDraft.value.colors,
         typography: editingDraft.value.typography,
-        is_active: editingDraft.value.is_active
+        gradients: gradientsPayload(editingDraft.value.gradients),
+        is_active: editingDraft.value.is_active,
+        is_shared: editingDraft.value.is_shared,
+        is_private: editingDraft.value.is_private
       };
       await updatePalette(editingDraft.id, payload);
       setEditingDraft(null);
@@ -467,6 +507,7 @@ const PaletteManager: React.FC = () => {
           mode: palette.mode,
           colors: palette.colors,
           typography: palette.typography ?? TEMPLATE_TYPOGRAPHY[palette.mode],
+          gradients: gradientsPayload(palette.gradients),
           is_active: activate
         });
       }
@@ -712,22 +753,28 @@ const PaletteManager: React.FC = () => {
 // A miniature of the app: menu with an active item, a page title and button,
 // and a table card with rows, a badge in the accent colour and muted text.
 // Laid out in percentages, so the same picture works small and large.
-const PalettePreview: React.FC<{ colors: PaletteColors; large?: boolean }> = ({ colors, large }) => (
-  <div className={`palette-preview${large ? ' palette-preview--large' : ''}`} style={{ background: colors.background }} aria-hidden="true">
-    <div className="pp-menu" style={{ background: colors.surface, borderRight: `1px solid ${colors.border}` }}>
-      <span className="pp-logo" style={{ background: colors.primary }} />
+// What a colour is painted with: its gradient when it has one.
+const fillOf = (colors: PaletteColors, gradients: PaletteGradients | null | undefined, key: keyof PaletteColors) => {
+  const spec = isGradientSlot(key) ? normalizeGradients(gradients)?.[key] : undefined;
+  return spec ? gradientCss(spec) : colors[key];
+};
+
+const PalettePreview: React.FC<{ colors: PaletteColors; gradients?: PaletteGradients | null; large?: boolean }> = ({ colors, gradients, large }) => (
+  <div className={`palette-preview${large ? ' palette-preview--large' : ''}`} style={{ background: fillOf(colors, gradients, 'background') }} aria-hidden="true">
+    <div className="pp-menu" style={{ background: fillOf(colors, gradients, 'surface'), borderRight: `1px solid ${colors.border}` }}>
+      <span className="pp-logo" style={{ background: fillOf(colors, gradients, 'primary') }} />
       <span className="pp-item is-active" style={{ background: `color-mix(in srgb, ${colors.primary} 22%, transparent)` }} />
       <span className="pp-item" style={{ background: colors.muted }} />
       <span className="pp-item" style={{ background: colors.muted }} />
     </div>
     <span className="pp-title" style={{ background: colors.text }} />
-    <span className="pp-button" style={{ background: colors.primary }} />
-    <div className="pp-card" style={{ background: colors.surface, border: `1px solid ${colors.border}` }}>
+    <span className="pp-button" style={{ background: fillOf(colors, gradients, 'primary') }} />
+    <div className="pp-card" style={{ background: fillOf(colors, gradients, 'surface'), border: `1px solid ${colors.border}` }}>
       {[0, 1, 2].map(row => (
         <div key={row} className="pp-row" style={{ borderBottom: row < 2 ? `1px solid ${colors.border}` : 'none' }}>
           <span className="pp-text" style={{ background: colors.text }} />
           <span className="pp-muted" style={{ background: colors.muted }} />
-          {row === 0 ? <span className="pp-badge" style={{ background: colors.accent }} /> : null}
+          {row === 0 ? <span className="pp-badge" style={{ background: fillOf(colors, gradients, 'accent') }} /> : null}
         </div>
       ))}
     </div>
@@ -739,13 +786,20 @@ const fontName = (stack?: string) => (stack ?? '').split(',')[0].replace(/['"]/g
 const fontSummary = (typography: PaletteTypography) =>
   [...new Set([typography.heading, typography.subheading, typography.body].map(fontName).filter(Boolean))].join(' · ');
 
-const PaletteStrip: React.FC<{ colors: PaletteColors }> = ({ colors }) => (
+const PaletteStrip: React.FC<{ colors: PaletteColors; gradients?: PaletteGradients | null }> = ({ colors, gradients }) => (
   <div className="palette-card__strip" role="img" aria-label="Barvy motivu">
     {COLOR_GROUPS.map(group => (
       <span key={group.title} className={`palette-card__strip-group${group.main ? ' is-main' : ''}`}>
         {group.keys.map(key => {
           const field = COLOR_FIELDS.find(item => item.key === key)!;
-          return <span key={key} style={{ background: colors[key] }} title={`${field.label}: ${colors[key]}`} />;
+          const isGradient = isGradientSlot(key) && Boolean(normalizeGradients(gradients)?.[key]);
+          return (
+            <span
+              key={key}
+              style={{ background: fillOf(colors, gradients, key) }}
+              title={`${field.label}: ${isGradient ? 'přechod, základ ' : ''}${colors[key]}`}
+            />
+          );
         })}
       </span>
     ))}
@@ -775,7 +829,7 @@ const PaletteCard: React.FC<PaletteCardProps> = ({
 }) => (
   <div className={`palette-card ${palette.is_active ? 'palette-card--active' : ''}`}>
     <div className="palette-card__row">
-      <PalettePreview colors={palette.colors} />
+      <PalettePreview colors={palette.colors} gradients={palette.gradients} />
       <div className="palette-card__info">
         <div className="palette-card__title">
           <h4 title={palette.name}>{palette.name}</h4>
@@ -797,7 +851,7 @@ const PaletteCard: React.FC<PaletteCardProps> = ({
             </span>
           ) : null}
         </div>
-        <PaletteStrip colors={palette.colors} />
+        <PaletteStrip colors={palette.colors} gradients={palette.gradients} />
         {palette.typography ? <div className="palette-card__fonts">{fontSummary(palette.typography)}</div> : null}
       </div>
       <div className="palette-card__actions">
@@ -873,7 +927,7 @@ interface SharedPaletteCardProps {
 const SharedPaletteCard: React.FC<SharedPaletteCardProps> = ({ palette, owner, team, own, inUse, saved, disabled, onUse, onSave }) => (
   <div className={`palette-card ${inUse ? 'palette-card--active' : ''}`}>
     <div className="palette-card__row">
-      <PalettePreview colors={palette.colors} />
+      <PalettePreview colors={palette.colors} gradients={palette.gradients} />
       <div className="palette-card__info">
         <div className="palette-card__title">
           <h4 title={palette.name}>{palette.name}</h4>
@@ -891,7 +945,7 @@ const SharedPaletteCard: React.FC<SharedPaletteCardProps> = ({ palette, owner, t
             </span>
           ) : null}
         </div>
-        <PaletteStrip colors={palette.colors} />
+        <PaletteStrip colors={palette.colors} gradients={palette.gradients} />
         <div className="palette-card__fonts">
           {owner ? <span className="palette-card__owner">{owner}</span> : null}
           {owner && palette.typography ? ' · ' : null}
@@ -1079,6 +1133,44 @@ const FontSelect: React.FC<FontSelectProps> = ({
   );
 };
 
+// The inks a label on a filled colour is drawn in (as in ThemeContext).
+const INK_DARK = '#0f172a';
+const INK_LIGHT = '#f8fafc';
+
+const BASE_HINTS: Record<GradientSlot, string> = {
+  primary:
+    'Přechodem se malují tlačítka, odznaky a sloupce grafů. Základní barva zůstává pro text, rámečky a odvozené odstíny.',
+  accent:
+    'Přechodem se malují akcentová tlačítka a odznaky. Základní barva zůstává pro text a odvozené odstíny.',
+  background:
+    'Přechodem se maluje pozadí stránky. Základní barva zůstává pro odvozené odstíny a místa, kam přechod nedosáhne.',
+  surface:
+    'Přechodem se maluje menu, karty a dialogy. Základní barva zůstává pro tabulky, pole a odvozené odstíny.'
+};
+
+// A gradient can make its own labels, or the page's text, hard to read.
+const gradientWarning = (slot: GradientSlot, spec: GradientSpec, colors: PaletteColors): string | null => {
+  const ratio = (value: number) => value.toFixed(1).replace('.', ',');
+  if (slot === 'primary' || slot === 'accent') {
+    const worst = worstContrast(spec, inkForGradient(spec, INK_DARK, INK_LIGHT));
+    return worst < 3
+      ? `Popisky na tomto přechodu budou místy špatně čitelné (kontrast ${ratio(worst)} : 1). Pomůžou barvy s podobnou světlostí.`
+      : null;
+  }
+  const worst = worstContrast(spec, colors.text);
+  return worst < 4.5
+    ? `Text bude na části přechodu špatně čitelný (kontrast ${ratio(worst)} : 1, doporučeno aspoň 4,5 : 1). Držte barvy blízko základní barvě.`
+    : null;
+};
+
+type Visibility = 'private' | 'colleagues' | 'team';
+
+const VISIBILITY: Array<{ value: Visibility; label: string; hint: string; icon: typeof Lock }> = [
+  { value: 'private', label: 'Jen já', hint: 'Kolegové ji neuvidí.', icon: Lock },
+  { value: 'colleagues', label: 'Kolegové', hint: 'Kolegové ji vidí v části Palety kolegů.', icon: LockOpen },
+  { value: 'team', label: 'Tým', hint: 'Je mezi Týmovými paletami pro všechny.', icon: Users }
+];
+
 const PaletteForm: React.FC<PaletteFormProps> = ({
   heading,
   draft,
@@ -1091,16 +1183,64 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
   onRemoveHistory
 }) => {
   const [activeKey, setActiveKey] = useState<keyof PaletteColors>('primary');
+  // What the picker changes: the flat (base) colour, or one stop of a gradient.
+  const [target, setTarget] = useState<GradientTarget>(draft.gradients.primary ? 0 : 'base');
+  // A gradient switched off is kept here, so switching back brings it back.
+  const [stash, setStash] = useState<PaletteGradients>({});
+  // The colour field's text while it is being typed in (null: show the value).
+  const [colorText, setColorText] = useState<string | null>(null);
+  // The draft before the last AI change, with what the AI said about it.
+  const [aiChange, setAiChange] = useState<{ before: PaletteDraft; note: string; warnings: string[] } | null>(null);
 
-  const handleColorChange = (color: string) => {
-    const formatted = colord(color).isValid() ? colord(color).toHslString() : color;
-    onChange({
-      ...draft,
-      colors: {
-        ...draft.colors,
-        [activeKey]: formatted
-      }
-    });
+  const slot = isGradientSlot(activeKey) ? activeKey : null;
+  const gradient = slot ? draft.gradients[slot] ?? null : null;
+  const stopIndex = gradient && typeof target === 'number' ? Math.min(target, gradient.stops.length - 1) : null;
+  const editingStop = gradient !== null && stopIndex !== null;
+  const targetColor = editingStop ? gradient.stops[stopIndex].color : draft.colors[activeKey];
+
+  const presets = useMemo(
+    () => (slot ? gradientPresets(slot, draft.colors, draft.mode === 'dark') : []),
+    [slot, draft.colors, draft.mode]
+  );
+
+  const selectKey = (key: keyof PaletteColors) => {
+    setActiveKey(key);
+    setTarget(isGradientSlot(key) && draft.gradients[key] ? 0 : 'base');
+    setColorText(null);
+  };
+
+  const withGradient = (key: GradientSlot, spec: GradientSpec | null): PaletteGradients => {
+    const gradients = { ...draft.gradients };
+    if (spec) gradients[key] = spec;
+    else delete gradients[key];
+    return gradients;
+  };
+
+  const applyColor = (color: string) => {
+    const parsed = colord(color);
+    if (!parsed.isValid()) return;
+    if (slot && gradient && stopIndex !== null) {
+      const next = updateStop(gradient, stopIndex, { color: parsed.toHslString() });
+      onChange({ ...draft, gradients: withGradient(slot, next.spec) });
+    } else {
+      // A flat colour is opaque: text and borders are computed from it.
+      onChange({ ...draft, colors: { ...draft.colors, [activeKey]: parsed.alpha(1).toHslString() } });
+    }
+  };
+
+  const setFill = (wantGradient: boolean) => {
+    if (!slot) return;
+    if (wantGradient && !gradient) {
+      const spec = stash[slot] ?? presets[0]?.spec;
+      if (!spec) return;
+      onChange({ ...draft, gradients: withGradient(slot, spec) });
+      setTarget(0);
+    } else if (!wantGradient && gradient) {
+      setStash(previous => ({ ...previous, [slot]: gradient }));
+      onChange({ ...draft, gradients: withGradient(slot, null) });
+      setTarget('base');
+    }
+    setColorText(null);
   };
 
   const handleTypographyChange = (key: keyof PaletteTypography, value: string) => {
@@ -1113,9 +1253,9 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
     });
   };
 
-  const activeColor = draft.colors[activeKey];
-  const normalizedActiveColor = normalizeColorValue(activeColor);
+  const normalizedActiveColor = normalizeColorValue(targetColor);
   const isColorSaved = colorHistory.includes(normalizedActiveColor);
+  const targetHex = colord(targetColor).toHex();
 
   const handleHistorySave = () => {
     if (disabled) return;
@@ -1124,13 +1264,42 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
 
   const handleHistorySelect = (color: string) => {
     if (disabled) return;
-    handleColorChange(color);
+    applyColor(color);
   };
 
   const handleHistoryRemove = (color: string) => {
     if (disabled) return;
     onRemoveHistory(color);
   };
+
+  const visibility: Visibility = draft.is_private ? 'private' : draft.is_shared ? 'team' : 'colleagues';
+  const setVisibility = (value: Visibility) =>
+    onChange({ ...draft, is_private: value === 'private', is_shared: value === 'team' });
+
+  // The AI changes the draft in place; nothing is saved until "Uložit".
+  const handleAiResult = (proposal: AiPaletteProposal) => {
+    const colors = Object.fromEntries(
+      COLOR_FIELDS.map(field => [field.key, normalizeColorValue(proposal.colors[field.key])])
+    ) as unknown as PaletteColors;
+    setAiChange({ before: draft, note: proposal.note, warnings: proposal.warnings ?? [] });
+    onChange({
+      ...draft,
+      colors,
+      typography: { ...proposal.typography },
+      gradients: keepUnchangedGradients(draft.colors, draft.gradients, colors)
+    });
+    setTarget('base');
+    setColorText(null);
+  };
+
+  const undoAi = () => {
+    if (!aiChange) return;
+    onChange(aiChange.before);
+    setAiChange(null);
+    setTarget('base');
+  };
+
+  const targetLabel = editingStop ? `Barva ${stopIndex + 1} přechodu` : gradient ? 'Základní barva' : 'Barva';
 
   return (
     <div className="palette-form">
@@ -1141,7 +1310,7 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
         </button>
       </div>
       {/* Live: changes as the colours are picked. */}
-      <PalettePreview colors={draft.colors} large />
+      <PalettePreview colors={draft.colors} gradients={draft.gradients} large />
       <label className="palette-form__label" htmlFor={`palette-name-${draft.mode}`}>
         Název palety
       </label>
@@ -1155,6 +1324,28 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
         placeholder="Např. Firemní světlo"
       />
 
+      <AiAdjustInline
+        base={{ name: draft.name, mode: draft.mode, colors: draft.colors, typography: draft.typography }}
+        disabled={disabled}
+        onResult={handleAiResult}
+      />
+      {aiChange ? (
+        <div className="ai-palette__note palette-form__ai-note">
+          <div>
+            <strong>Úprava AI:</strong> {aiChange.note}
+            {aiChange.warnings.length > 0 && (
+              <ul className="ai-palette__warnings">
+                {aiChange.warnings.map(warning => <li key={warning}>{warning}</li>)}
+              </ul>
+            )}
+          </div>
+          <button type="button" className="palette-form__undo" onClick={undoAi} disabled={disabled}>
+            <Undo2 {...TAB_ICON} />
+            Vrátit zpět
+          </button>
+        </div>
+      ) : null}
+
       <div className="palette-form__colors">
         <div className="palette-form__color-groups" role="tablist" aria-label="Barvy motivu">
           {COLOR_GROUPS.map(group => (
@@ -1166,6 +1357,7 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
                 {group.keys.map(key => {
                   const field = COLOR_FIELDS.find(item => item.key === key)!;
                   const isActive = activeKey === key;
+                  const hasGradient = isGradientSlot(key) && Boolean(draft.gradients[key]);
                   return (
                     <button
                       key={key}
@@ -1173,11 +1365,11 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
                       role="tab"
                       aria-selected={isActive}
                       className={`palette-form__color-tab ${isActive ? 'is-active' : ''}`}
-                      title={field.description}
-                      onClick={() => setActiveKey(key)}
+                      title={hasGradient ? `${field.description} Maluje se přechodem.` : field.description}
+                      onClick={() => selectKey(key)}
                       disabled={disabled}
                     >
-                      <span className="palette-form__color-dot" style={{ background: draft.colors[key] }} />
+                      <span className="palette-form__color-dot" style={{ background: fillOf(draft.colors, draft.gradients, key) }} />
                       <span className="palette-form__color-text">
                         <strong>{field.label}</strong>
                         {group.main ? <small>{SHORT_DESCRIPTIONS[key]}</small> : null}
@@ -1191,11 +1383,99 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
         </div>
         <div className="palette-form__picker" role="tabpanel">
           <div className="palette-form__picker-content">
-            <HslStringColorPicker
-              color={draft.colors[activeKey]}
-              onChange={handleColorChange}
-              className="palette-form__picker-widget"
-            />
+            {slot ? (
+              <div className="palette-form__fill" role="radiogroup" aria-label="Výplň barvy">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!gradient}
+                  className={!gradient ? 'is-active' : ''}
+                  onClick={() => setFill(false)}
+                  disabled={disabled}
+                >
+                  <span className="palette-form__fill-sample" style={{ background: draft.colors[slot] }} aria-hidden="true" />
+                  Plná barva
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={Boolean(gradient)}
+                  className={gradient ? 'is-active' : ''}
+                  onClick={() => setFill(true)}
+                  disabled={disabled}
+                >
+                  <span
+                    className="palette-form__fill-sample"
+                    style={{ background: gradientCss(gradient ?? stash[slot] ?? presets[0].spec) }}
+                    aria-hidden="true"
+                  />
+                  Přechod
+                </button>
+              </div>
+            ) : (
+              <p className="palette-form__fill-note">
+                Tahle barva je vždy plná: text a rámečky přechodem malovat nejdou. Přechod umí Primární, Akcent, Pozadí a Povrch.
+              </p>
+            )}
+
+            {slot && gradient ? (
+              <GradientEditor
+                spec={gradient}
+                target={target}
+                onTarget={next => {
+                  setTarget(next);
+                  setColorText(null);
+                }}
+                onChange={(spec, selected) => {
+                  onChange({ ...draft, gradients: withGradient(slot, spec) });
+                  if (selected !== undefined) setTarget(selected);
+                }}
+                baseColor={draft.colors[slot]}
+                baseHint={BASE_HINTS[slot]}
+                onBaseFromGradient={() =>
+                  onChange({ ...draft, colors: { ...draft.colors, [slot]: colord(gradientBase(gradient)).alpha(1).toHslString() } })
+                }
+                presets={presets}
+                warning={gradientWarning(slot, gradient, draft.colors)}
+                disabled={disabled}
+              />
+            ) : null}
+
+            <div className="palette-form__target">
+              <span className="palette-form__target-swatch" style={{ background: targetColor }} aria-hidden="true" />
+              <label htmlFor={`palette-color-${draft.mode}`}>{targetLabel}</label>
+              <input
+                id={`palette-color-${draft.mode}`}
+                type="text"
+                className="palette-form__input palette-form__color-input"
+                value={colorText ?? targetHex}
+                onFocus={() => setColorText(targetHex)}
+                onBlur={() => setColorText(null)}
+                onChange={event => {
+                  setColorText(event.target.value);
+                  applyColor(event.target.value.trim());
+                }}
+                spellCheck={false}
+                autoComplete="off"
+                disabled={disabled}
+                title="Barvu můžete i napsat: #2563eb, rgb(37, 99, 235) nebo hsl(221, 83%, 53%)"
+                placeholder="#2563eb"
+              />
+            </div>
+
+            {editingStop ? (
+              <HslaStringColorPicker
+                color={targetColor}
+                onChange={applyColor}
+                className="palette-form__picker-widget palette-form__picker-widget--alpha"
+              />
+            ) : (
+              <HslStringColorPicker
+                color={targetColor}
+                onChange={applyColor}
+                className="palette-form__picker-widget"
+              />
+            )}
             <div className="palette-form__history">
               <div className="palette-form__history-header">
                 <span>Uložené barvy</span>
@@ -1238,9 +1518,6 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
               )}
             </div>
           </div>
-          <div className="palette-form__picker-value">
-            <code>{draft.colors[activeKey]}</code>
-          </div>
         </div>
       </div>
 
@@ -1267,6 +1544,31 @@ const PaletteForm: React.FC<PaletteFormProps> = ({
                   {field.sample}
                 </span>
               </label>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="palette-form__sharing">
+        <div className="palette-form__group-title">
+          Kdo ji vidí <span>{VISIBILITY.find(item => item.value === visibility)!.hint}</span>
+        </div>
+        <div className="palette-form__fill" role="radiogroup" aria-label="Kdo paletu vidí">
+          {VISIBILITY.map(item => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="radio"
+                aria-checked={visibility === item.value}
+                className={visibility === item.value ? 'is-active' : ''}
+                onClick={() => setVisibility(item.value)}
+                disabled={disabled}
+              >
+                <Icon {...TAB_ICON} />
+                {item.label}
+              </button>
             );
           })}
         </div>

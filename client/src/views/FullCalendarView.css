@@ -15,7 +15,7 @@
   box-sizing: border-box;
   overflow: hidden;
   min-height: 0;
-  background: var(--color-background);
+  background: var(--page-bg, var(--color-background));
   border-radius: 12px;
 }
 
@@ -151,7 +151,7 @@
 }
 
 .fc-wrapper .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: var(--color-primary-contrast);
   border-radius: 50%;
   width: 26px;

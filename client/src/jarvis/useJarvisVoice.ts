@@ -38,7 +38,7 @@ export interface TranscriptInfo {
 
 const MIC_BLOCKED = 'Přístup k mikrofonu je zablokovaný. Povolte ho v prohlížeči (ikona vlevo od adresy stránky) a zkuste to znovu.';
 
-const micError = (error: unknown) => {
+export const micError = (error: unknown) => {
   const name = error instanceof DOMException ? error.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return MIC_BLOCKED;
   if (name === 'NotFoundError') return 'Nenašel jsem žádný mikrofon.';
@@ -46,7 +46,7 @@ const micError = (error: unknown) => {
   return 'Mikrofon se nepodařilo zapnout.';
 };
 
-const recognitionError = (code: string) => {
+export const recognitionError = (code: string) => {
   if (code === 'not-allowed' || code === 'service-not-allowed') return MIC_BLOCKED;
   if (code === 'audio-capture') return 'Nenašel jsem žádný mikrofon.';
   if (code === 'network') return 'Rozpoznávání řeči v prohlížeči potřebuje připojení k internetu.';

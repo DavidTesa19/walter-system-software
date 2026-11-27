@@ -390,7 +390,7 @@
   max-width: 85%;
   padding: 9px 13px;
   border-radius: 14px 14px 4px 14px;
-  background: var(--jarvis-accent);
+  background: var(--fill-accent, var(--jarvis-accent));
   color: var(--color-background, #ffffff);
   font-size: 0.92rem;
   line-height: 1.45;
@@ -532,7 +532,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--jarvis-accent);
+  background: var(--fill-accent, var(--jarvis-accent));
   animation: jarvis-blink 1.2s ease-in-out infinite;
 }
 
@@ -673,7 +673,7 @@
   flex-shrink: 0;
   border: 0;
   border-radius: 12px;
-  background: var(--jarvis-accent);
+  background: var(--fill-accent, var(--jarvis-accent));
   color: var(--color-background, #ffffff);
   font-size: 1.1rem;
   font-weight: 700;
@@ -1014,7 +1014,7 @@
 
 .jarvis-proposal-apply {
   border: 1px solid var(--jarvis-accent);
-  background: var(--jarvis-accent);
+  background: var(--fill-accent, var(--jarvis-accent));
   color: var(--color-background, #ffffff);
 }
 
@@ -1497,7 +1497,7 @@
   width: 4px;
   height: 24px;
   border-radius: 2px;
-  background: var(--jarvis-accent);
+  background: var(--fill-accent, var(--jarvis-accent));
   transform: scaleY(0.18);
   transition: transform 80ms linear;
 }

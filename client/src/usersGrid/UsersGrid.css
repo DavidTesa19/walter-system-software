@@ -1,7 +1,7 @@
 /* Styles for UsersGrid page */
 .page-container {
   padding: 0.5rem 1.5rem 0.4rem;
-  background: var(--color-background);
+  background: var(--page-bg, var(--color-background));
   color: var(--color-text);
   text-align: center;
   /*
@@ -188,7 +188,7 @@
   align-items: center;
   gap: 6px;
   height: var(--ui-control-h);
-  background: var(--color-primary);
+  background: var(--fill-primary, var(--color-primary));
   color: var(--color-primary-contrast);
   border: 1px solid transparent;
   padding: 0 12px;
@@ -202,7 +202,7 @@
 }
 
 .add-user-btn:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  background: var(--fill-primary-hover, var(--color-primary-hover));
 }
 
 .add-user-btn:disabled {

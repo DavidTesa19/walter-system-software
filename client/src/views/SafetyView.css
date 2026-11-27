@@ -92,7 +92,7 @@
 /* Text on the accent takes the page background: near-white on the light
    palettes, dark on the dark ones, where the accent itself is light. */
 .safety-button--primary {
-  background: var(--color-accent, #0ea5e9);
+  background: var(--fill-accent, var(--color-accent, #0ea5e9));
   border-color: var(--color-accent, #0ea5e9);
   color: var(--color-background, #ffffff);
 }
@@ -282,7 +282,7 @@
 }
 
 .safety-tab--active {
-  background: var(--color-accent, #0ea5e9);
+  background: var(--fill-accent, var(--color-accent, #0ea5e9));
   border-color: var(--color-accent, #0ea5e9);
   color: var(--color-background, #ffffff);
 }
@@ -428,7 +428,7 @@
 .safety-group {
   border: 1px solid var(--safety-border);
   border-radius: 16px;
-  background: var(--color-surface, #ffffff);
+  background: var(--fill-surface, var(--color-surface, #ffffff));
   overflow: hidden;
 }
 
@@ -784,7 +784,7 @@
   max-height: calc(calc(100vh / var(--app-zoom, 1)) - 32px);
   display: flex;
   flex-direction: column;
-  background: var(--color-surface, #ffffff);
+  background: var(--fill-surface, var(--color-surface, #ffffff));
   color: var(--color-text, #0f172a);
   border: 1px solid var(--safety-border, rgba(15, 23, 42, 0.14));
   border-radius: 20px;

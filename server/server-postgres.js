@@ -62,6 +62,7 @@ import { activityListFields } from "./list-fields.js";
 import { registerAresRoutes } from "./ares.js";
 import { registerPaletteAiRoutes } from "./palettes/aiPalette.js";
 import { readVisibility, sharedPalettesFromDb, sharedPalettesFromUsers } from "./palettes/sharing.js";
+import { readGradients } from "./palettes/gradients.js";
 import { registerFinanceRoutes } from "./finance/routes.js";
 import { registerDocumentOverviewRoutes } from "./documents/overview.js";
 import { registerTaskRoutes } from "./tasks/routes.js";
@@ -1674,6 +1675,11 @@ function sanitizePalettePayload(body, { partial = false, allowMode = true } = {}
 
   Object.assign(payload, readVisibility(body));
 
+  // Gradients (palettes/gradients.js): only when sent; null removes them.
+  const gradients = readGradients(body);
+  errors.push(...gradients.errors);
+  if (gradients.gradients !== undefined) payload.gradients = gradients.gradients;
+
   return { payload, errors };
 }
 
@@ -2474,10 +2480,10 @@ app.post("/color-palettes", authenticateToken, async (req, res) => {
       }
 
       const result = await db.query(
-        `INSERT INTO user_palettes (user_id, name, mode, colors, typography, is_active, is_shared, is_private)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `INSERT INTO user_palettes (user_id, name, mode, colors, typography, is_active, is_shared, is_private, gradients)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING *`,
-        [userId, payload.name, payload.mode, JSON.stringify(payload.colors), JSON.stringify(payload.typography), Boolean(payload.is_active), Boolean(payload.is_shared), Boolean(payload.is_private)]
+        [userId, payload.name, payload.mode, JSON.stringify(payload.colors), JSON.stringify(payload.typography), Boolean(payload.is_active), Boolean(payload.is_shared), Boolean(payload.is_private), payload.gradients ? JSON.stringify(payload.gradients) : null]
       );
       
       return res.status(201).json(result.rows[0]);
@@ -2557,6 +2563,7 @@ app.put("/color-palettes/:id", authenticateToken, async (req, res) => {
       if (payload.name) { updates.push(`name = $${idx++}`); values.push(payload.name); }
       if (payload.colors) { updates.push(`colors = $${idx++}`); values.push(JSON.stringify(payload.colors)); }
       if (payload.typography) { updates.push(`typography = $${idx++}`); values.push(JSON.stringify(payload.typography)); }
+      if (payload.gradients !== undefined) { updates.push(`gradients = $${idx++}`); values.push(payload.gradients ? JSON.stringify(payload.gradients) : null); }
       if (payload.is_active !== undefined) { updates.push(`is_active = $${idx++}`); values.push(payload.is_active); }
       if (payload.is_shared !== undefined) { updates.push(`is_shared = $${idx++}`); values.push(payload.is_shared); }
       if (payload.is_private !== undefined) { updates.push(`is_private = $${idx++}`); values.push(payload.is_private); }
@@ -2586,6 +2593,7 @@ app.put("/color-palettes/:id", authenticateToken, async (req, res) => {
     if (payload.name) palette.name = payload.name;
     if (payload.colors) palette.colors = payload.colors;
     if (payload.typography) palette.typography = payload.typography;
+    if (payload.gradients !== undefined) palette.gradients = payload.gradients;
     if (payload.is_shared !== undefined) palette.is_shared = payload.is_shared;
     if (payload.is_private !== undefined) palette.is_private = payload.is_private;
     if (payload.is_active !== undefined) {
@@ -5031,8 +5039,8 @@ const createNamespaceEntityCommissionRoutes = (routeConfig, apiPrefix, entityTyp
         if (!updated) {
           return res.status(404).json({ error: 'Not found' });
         }
-        if (apiPrefix === 'growth') {
-          await propagateLinkedFieldSync('entity', type, 'growth', updated, payload);
+        if (isLinkableNamespace(apiPrefix)) {
+          await propagateLinkedFieldSync('entity', type, apiPrefix, updated, payload);
         }
         await propagateSubjectFieldSync(type, apiPrefix, updated, payload);
         res.json(updated);
@@ -5177,8 +5185,8 @@ const createNamespaceEntityCommissionRoutes = (routeConfig, apiPrefix, entityTyp
         if (!updated) {
           return res.status(404).json({ error: 'Not found' });
         }
-        if (apiPrefix === 'growth') {
-          await propagateLinkedFieldSync('commission', type, 'growth', updated, payload);
+        if (isLinkableNamespace(apiPrefix)) {
+          await propagateLinkedFieldSync('commission', type, apiPrefix, updated, payload);
         }
         await propagateDealFieldSync(apiPrefix, type, updated, payload);
         res.json(await getNamespaceCommissionRecord(routeConfig, type, id));
@@ -5196,8 +5204,8 @@ const createNamespaceEntityCommissionRoutes = (routeConfig, apiPrefix, entityTyp
         if (!updated) {
           return res.status(404).json({ error: 'Not found' });
         }
-        if (apiPrefix === 'growth') {
-          await propagateLinkedFieldSync('commission', type, 'growth', updated, payload);
+        if (isLinkableNamespace(apiPrefix)) {
+          await propagateLinkedFieldSync('commission', type, apiPrefix, updated, payload);
         }
         await propagateDealFieldSync(apiPrefix, type, updated, payload);
         res.json(await getNamespaceCommissionRecord(routeConfig, type, id));

@@ -1,0 +1,152 @@
+/* A typed time with its list of suggestions (TimeField.tsx).
+
+   The font is the page's (inherited); colours are the palette's. A form
+   whose own inputs are another size sets --time-field-h, --time-field-font
+   and --time-field-bg on the field or above it. */
+
+.time-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--time-field-h, var(--ui-control-h, 32px));
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-md, 8px);
+  background: var(--time-field-bg, var(--color-surface));
+  color: var(--color-text);
+  transition: border-color var(--ui-transition, 120ms ease), box-shadow var(--ui-transition, 120ms ease);
+}
+
+.time-field:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+.time-field.is-invalid {
+  border-color: var(--color-danger);
+}
+
+.time-field.is-invalid:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 18%, transparent);
+}
+
+.time-field__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 4px 0 12px;
+  border: none;
+  border-radius: inherit;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--time-field-font, var(--ui-text-md, 13.5px));
+  font-variant-numeric: tabular-nums;
+}
+
+.time-field__input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+/* The clock face, for those who would rather point than type. */
+.time-field__clock {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--time-field-h, var(--ui-control-h, 32px)) - 8px);
+  height: calc(var(--time-field-h, var(--ui-control-h, 32px)) - 8px);
+  margin-right: 3px;
+  padding: 0;
+  border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background var(--ui-transition, 120ms ease), color var(--ui-transition, 120ms ease);
+}
+
+.time-field__clock:hover {
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--color-primary);
+}
+
+.time-field__clock:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* The suggestions: under the field, as wide as the field. TimeField measures
+   the room and sets max-height, or turns the list upward (--up), so the form
+   around it never has to scroll to show it. */
+.time-field__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -1px;
+  right: -1px;
+  z-index: 30;
+  box-sizing: border-box;
+  max-height: 232px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-md, 8px);
+  background: var(--color-surface);
+  box-shadow: var(--ui-shadow-pop, 0 12px 32px -12px rgba(15, 23, 42, 0.35));
+}
+
+.time-field__menu--up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.time-field__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--ui-control-h-sm, 28px);
+  margin: 0;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--time-field-font, var(--ui-text-md, 13.5px));
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.time-field__option:hover {
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.time-field__option.is-selected {
+  background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  font-weight: 600;
+}
+
+.time-field__duration {
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 400;
+}
+
+/* Phones: rows a finger can hit. */
+@media (max-width: 768px) {
+  .time-field__option {
+    min-height: 36px;
+  }
+}
