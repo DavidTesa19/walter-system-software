@@ -85,9 +85,9 @@ export default function PhoneCardRow({ data, context }: PhoneCardRowProps) {
               </span>
             )}
             {place && (
-              <span className="phone-card__chip">
+              <span className="phone-card__chip phone-card__chip--place">
                 <MapPin size={11} strokeWidth={2} aria-hidden />
-                {place}
+                <span className="phone-card__chip-text">{place}</span>
               </span>
             )}
           </span>

@@ -20,6 +20,7 @@ import type { Task, TaskScope, TeamUser } from '../tasks/tasksApi';
 import { compareOpenTasks, taskBucket, tasksApi, todayKey, toDateKey, useTaskList } from '../tasks/tasksApi';
 import { readTaskScope, writeTaskScope } from '../tasks/taskScope';
 import type { AppView } from '../types/appView';
+import { PHONE_QUERY, useIsPhone } from '../usersGrid/hooks/usePhoneColumns';
 import '../tasks/Tasks.css';
 import './FloatingTools.css';
 
@@ -28,6 +29,8 @@ const WIDGET_SCOPE_KEY = 'walterTasks.widgetScope';
 
 const readOpen = () => {
   try {
+    // On a phone the window covers the screen, so it starts folded there.
+    if (window.matchMedia(PHONE_QUERY).matches) return false;
     return localStorage.getItem(OPEN_KEY) === '1';
   } catch {
     return false;
@@ -48,6 +51,7 @@ const FloatingTools: React.FC<FloatingToolsProps> = ({ viewId, viewLabel, onNavi
   const [tab, setTab] = useState<'mine' | 'team'>(() => (readTaskScope(WIDGET_SCOPE_KEY) === 'team' ? 'team' : 'mine'));
   const [users, setUsers] = useState<TeamUser[]>([]);
   const [showLater, setShowLater] = useState(false);
+  const isPhone = useIsPhone();
 
   const setOpenAndRemember = (value: boolean) => {
     setOpen(value);
@@ -57,6 +61,12 @@ const FloatingTools: React.FC<FloatingToolsProps> = ({ viewId, viewLabel, onNavi
       // Ignore storage access errors.
     }
   };
+
+  // On a phone the window is a sheet over the screen: moving to another
+  // screen folds it, as it does the menu.
+  useEffect(() => {
+    if (isPhone) setOpen(false);
+  }, [isPhone, viewId]);
 
   const selectTab = (value: 'mine' | 'team') => {
     setTab(value);
@@ -137,7 +147,7 @@ const FloatingTools: React.FC<FloatingToolsProps> = ({ viewId, viewLabel, onNavi
 
   return (
     <>
-      <div className="floating-tools">
+      <div className={`floating-tools${open ? ' floating-tools--open' : ''}`}>
         <button
           type="button"
           className="floating-tool floating-tool--search"
@@ -160,19 +170,23 @@ const FloatingTools: React.FC<FloatingToolsProps> = ({ viewId, viewLabel, onNavi
           <Flag {...BUTTON_ICON} />
         </button>
 
-        {!open && (
-          <button
-            type="button"
-            className="floating-tool floating-tool--tasks"
-            onClick={() => setOpenAndRemember(true)}
-            title="Úkoly (Alt+T)"
-            aria-label={`Úkoly, ${myOpenCount} k udělání`}
-          >
-            <SquareCheckBig {...BUTTON_ICON} />
-            <span className="floating-tool-label">Úkoly</span>
-            {myOpenCount > 0 && <span className="floating-tool-badge">{myOpenCount > 99 ? '99+' : myOpenCount}</span>}
-          </button>
-        )}
+        {/* On a computer the window takes this button's place; on a phone the
+            button stays in the top bar and folds the window again. */}
+        <button
+          type="button"
+          className="floating-tool floating-tool--tasks"
+          onClick={() => setOpenAndRemember(!open)}
+          title="Úkoly (Alt+T)"
+          aria-label={`Úkoly, ${myOpenCount} k udělání`}
+          aria-expanded={open}
+        >
+          <SquareCheckBig {...BUTTON_ICON} />
+          <span className="floating-tool-label">Úkoly</span>
+          {myOpenCount > 0 && <span className="floating-tool-badge">{myOpenCount > 99 ? '99+' : myOpenCount}</span>}
+        </button>
+
+        {/* Phones only (FloatingTools.css): a tap beside the sheet folds it. */}
+        {open && <div className="tasks-widget-backdrop" onClick={() => setOpenAndRemember(false)} aria-hidden="true" />}
 
         {open && (
           <section className="tasks-widget" aria-label="Úkoly">

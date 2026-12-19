@@ -40,10 +40,32 @@
   transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
 }
 
-/* Clear of the fixed footer on the screens that have one. The app keeps
+/* On the screens with the footer it sits in the footer bar's right end, which
+   the footer leaves free for it (Footer.css). Floating above the footer, it
+   covered the last rows of every table, their archive and delete buttons
+   included, with no way to scroll them out from under it. The app keeps
    --app-footer-height at the footer's measured height. */
 .jarvis-launcher--footer {
-  bottom: calc(var(--app-footer-height, 88px) + 14px);
+  right: 14px;
+  bottom: max(8px, calc((var(--app-footer-height, 64px) - 44px) / 2));
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+
+.jarvis-launcher--footer svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Calendar and other screens without a footer: the corner, a little smaller,
+   so it hides less of what is under it. */
+.jarvis-launcher--corner {
+  right: 14px;
+  bottom: 14px;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
 }
 
 /* Týmový chat and AI Asistent have their message box (send button in the
@@ -73,6 +95,50 @@
   opacity: 0;
   transform: scale(0.85);
   pointer-events: none;
+}
+
+/* Phones, while the page scrolls down (useLauncherTuck). */
+.jarvis-launcher--tucked {
+  opacity: 0;
+  transform: translateY(24px) scale(0.9);
+  pointer-events: none;
+}
+
+/* The search window covers the app: the launcher stays under it, not on top. */
+body:has(.search-palette__backdrop) .jarvis-launcher {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  /* No footer on a phone: the corner, at a thumb's reach. */
+  .jarvis-launcher,
+  .jarvis-launcher--footer,
+  .jarvis-launcher--corner,
+  .jarvis-launcher--composer {
+    right: 14px;
+    bottom: 14px;
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+  }
+
+  /* An open Týmový chat room fills the screen with its messages (own ones on
+     the right) and its message box: the launcher would sit on either. Jarvis
+     is in the menu, and @Jarvis answers in the room. */
+  body:has(.team-chat-view--room-open) .jarvis-launcher {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* The open menu drawer, Úkoly sheet or create form covers the screen: the
+     launcher goes with the rest (on the form it sat on "Zrušit"). */
+  body:has(.mobile-backdrop) .jarvis-launcher,
+  body:has(.tasks-widget) .jarvis-launcher,
+  body:has(.ec-create-panel) .jarvis-launcher {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 /* Still working after the panel was closed. */

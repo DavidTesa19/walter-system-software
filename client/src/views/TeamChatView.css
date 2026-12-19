@@ -1,7 +1,10 @@
 .team-chat-view {
   display: flex;
   flex: 1;
-  height: calc(100vh / var(--app-zoom, 1));
+  /* The height of .main-content--fullscreen, which on a phone is the screen
+     less the top bar: a full 100vh pushed the message box off the bottom. */
+  height: 100%;
+  min-height: 0;
   width: 100%;
   background: var(--page-bg, var(--color-background));
   font-family: var(--font-body);
@@ -27,22 +30,27 @@
 }
 
 .team-chat-sidebar-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--ui-text-xl, 1.125rem);
   font-weight: 700;
   color: var(--color-text);
   font-family: var(--font-heading);
 }
 
+.team-chat-sidebar-header h2 svg {
+  color: var(--color-primary-text, var(--color-primary));
+}
+
 .new-room-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: var(--ui-control-h, 32px);
+  height: var(--ui-control-h, 32px);
+  border-radius: var(--ui-radius-md, 8px);
   border: none;
   background: var(--fill-primary, var(--color-primary));
-  color: white;
-  font-size: 1.25rem;
-  font-weight: 600;
+  color: var(--color-primary-contrast, white);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -94,9 +102,10 @@
   background-color: var(--color-background);
 }
 
+/* Marked like the open screen in the side menu: a tint, not a filled bar. */
 .room-item.active {
-  background: var(--fill-primary, var(--color-primary));
-  color: white;
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-primary-text, var(--color-primary));
 }
 
 .room-item.has-unread .room-name {
@@ -154,21 +163,37 @@
 }
 
 .delete-room-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   background: none;
   border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  color: var(--color-text-muted);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s;
-  padding: 0.25rem;
-  font-size: 0.875rem;
+  transition: opacity 0.2s, color 0.2s, background 0.2s;
+  padding: 0;
 }
 
-.room-item:hover .delete-room-btn {
-  opacity: 0.6;
+.room-item:hover .delete-room-btn,
+.delete-room-btn:focus-visible {
+  opacity: 0.8;
 }
 
 .delete-room-btn:hover {
   opacity: 1 !important;
+  color: var(--color-danger, var(--color-error, #ef4444));
+  background: color-mix(in srgb, var(--color-danger, var(--color-error, #ef4444)) 12%, transparent);
+}
+
+/* A touch screen has no hover to reveal it. */
+@media (hover: none) {
+  .delete-room-btn {
+    opacity: 0.7;
+  }
 }
 
 /* Team Users Section */
@@ -180,6 +205,9 @@
 }
 
 .team-users-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0 0 0.75rem 0;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -248,9 +276,34 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   padding: 1rem 1.5rem;
   border-bottom: 1px solid var(--color-border);
   background: var(--fill-surface, var(--color-surface));
+}
+
+.room-title {
+  min-width: 0;
+}
+
+/* Back to the room list: phones only (below). */
+.team-chat-back {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -0.35rem;
+  border: none;
+  border-radius: var(--ui-radius-md, 8px);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.team-chat-back:active {
+  background: var(--color-surface-alt, var(--color-background));
 }
 
 .room-title h1 {
@@ -369,7 +422,6 @@
   border-bottom-left-radius: 4px;
   max-width: 100%;
   position: relative;
-  padding-right: 2.25rem;
 }
 
 .message--highlight .message-bubble {
@@ -441,8 +493,6 @@
   flex-wrap: wrap;
   gap: 0.375rem;
   margin-top: 0.5rem;
-  position: relative;
-  padding-right: 32px;
   align-items: center;
 }
 
@@ -470,21 +520,6 @@
   background: color-mix(in srgb, var(--color-primary) 12%, var(--color-background));
 }
 
-.reaction-chip.add {
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  font-weight: 700;
-  background: transparent;
-  border-style: dashed;
-  border-color: var(--color-border);
-  opacity: 0.75;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9rem;
-}
-
 .reaction-emoji {
   font-size: 1rem;
 }
@@ -495,15 +530,15 @@
 }
 
 .reaction-add {
-  position: absolute;
-  bottom: -6px;
-  right: -8px;
+  position: relative;
 }
 
+/* Opens upwards and leftwards from its button at the bubble's right end:
+   the latest messages, the ones people react to, sit at the bottom. */
 .reaction-picker {
   position: absolute;
-  top: 110%;
-  left: 0;
+  bottom: calc(100% + 6px);
+  right: 0;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 0.15rem;
@@ -547,6 +582,10 @@
 }
 
 .message-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   border-radius: 8px;
@@ -567,6 +606,8 @@
 /* Input Area */
 .team-chat-input {
   display: flex;
+  /* The "Odpovídáte na" bar takes a row of its own above the box. */
+  flex-wrap: wrap;
   gap: 0.75rem;
   padding: 1rem 1.5rem;
   background: var(--color-surface);
@@ -575,9 +616,13 @@
   align-items: flex-end;
 }
 
+/* One line as tall as the buttons beside it (it was 68 px: its height did
+   not count the padding), growing with the text where the browser can. */
 .team-chat-input textarea {
   flex: 1;
-  padding: 0.75rem 1rem;
+  box-sizing: border-box;
+  field-sizing: content;
+  padding: 9px 14px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-background);
@@ -589,7 +634,7 @@
   min-height: 42px;
   max-height: 150px;
   overflow-y: auto;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .team-chat-input textarea:focus {
@@ -598,23 +643,31 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
-.team-chat-input button {
-  padding: 0.75rem 1.5rem;
+/* The send button only: a rule for every button in the form also painted the
+   emoji button and the reply bar's ✕ as blue blocks. */
+.team-chat-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 42px;
+  padding: 0 1.1rem;
   background: var(--fill-primary, var(--color-primary));
-  color: white;
+  color: var(--color-primary-contrast, white);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md, 8px);
   font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
+  flex-shrink: 0;
   transition: all 0.2s ease;
 }
 
-.team-chat-input button:hover:not(:disabled) {
+.team-chat-send:hover:not(:disabled) {
   box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
-.team-chat-input button:disabled {
+.team-chat-send:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -622,6 +675,7 @@
 .input-with-emoji {
   position: relative;
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: flex-end;
   gap: 0.5rem;
@@ -633,15 +687,18 @@
 }
 
 .emoji-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 1px solid var(--color-border);
   background: transparent;
-  border-radius: 10px;
-  width: 38px;
-  height: 38px;
+  border-radius: var(--ui-radius-md, 8px);
+  width: 42px;
+  height: 42px;
   cursor: pointer;
-  font-size: 1.05rem;
   transition: all 0.12s ease;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
 .emoji-btn:hover {
@@ -692,7 +749,9 @@
   border: 1px solid var(--color-border);
   border-radius: 10px;
   padding: 0.5rem 0.75rem;
-  margin-bottom: 0.5rem;
+  flex: 1 0 100%;
+  min-width: 0;
+  box-sizing: border-box;
   gap: 0.75rem;
 }
 
@@ -726,12 +785,18 @@
 }
 
 .replying-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
   border: none;
+  border-radius: var(--ui-radius-sm, 6px);
   background: transparent;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
   cursor: pointer;
-  font-size: 1rem;
-  padding: 0.35rem;
+  padding: 0;
   transition: color 0.12s ease;
 }
 
@@ -753,10 +818,10 @@
 }
 
 .empty-icon {
-  font-size: 4rem;
   display: block;
-  margin-bottom: 1rem;
-  opacity: 0.5;
+  margin: 0 auto 1rem;
+  color: var(--color-text-muted);
+  opacity: 0.6;
 }
 
 .empty-state h2 {
@@ -924,17 +989,114 @@
   border-radius: 3px;
 }
 
-/* Responsive */
+/* Phones: one pane at a time, each the full width. The room list until a
+   room is opened, then the room with a back arrow in its header (the list
+   and a 105 px wide chat side by side left no room to read or write). */
 @media (max-width: 768px) {
   .team-chat-sidebar {
-    width: 220px;
+    width: 100%;
+    border-right: none;
+  }
+
+  .team-chat-view--room-open .team-chat-sidebar,
+  .team-chat-view:not(.team-chat-view--room-open) .team-chat-main {
+    display: none;
+  }
+
+  .team-chat-sidebar-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .team-chat-rooms {
+    padding: 0.5rem;
+  }
+
+  /* A finger-sized row. */
+  .room-item {
+    min-height: 52px;
+    padding: 0.5rem 0.75rem;
+    box-sizing: border-box;
   }
 
   .team-users-section {
     display: none;
   }
 
+  .team-chat-back {
+    display: inline-flex;
+  }
+
+  .team-chat-header {
+    justify-content: flex-start;
+    gap: 0.25rem;
+    padding: 0.4rem 0.75rem;
+  }
+
+  .room-title {
+    flex: 1;
+  }
+
+  .room-title h1 {
+    font-size: var(--ui-text-lg, 1rem);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .room-desc {
+    margin-top: 0.1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .room-creator {
+    display: none;
+  }
+
+  .team-chat-messages {
+    padding: 0.75rem;
+  }
+
   .message {
-    max-width: 90%;
+    max-width: 92%;
+  }
+
+  .team-chat-input {
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .replying-text {
+    max-width: none;
+  }
+
+  /* An icon on a phone: the box keeps the width. */
+  .team-chat-send {
+    width: 42px;
+    padding: 0;
+  }
+
+  .team-chat-send-label {
+    display: none;
+  }
+
+  /* The pickers open as a sheet along the bottom of the screen: anchored to
+     their button they ran off the edge of a narrow screen. */
+  .reaction-picker,
+  .emoji-picker-popover {
+    position: fixed;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    grid-template-columns: repeat(8, 1fr);
+    max-height: min(300px, calc(45dvh / var(--app-zoom, 1)));
+    z-index: 30;
+  }
+
+  .reaction-picker-item,
+  .emoji-picker-item {
+    font-size: 1.5rem;
   }
 }

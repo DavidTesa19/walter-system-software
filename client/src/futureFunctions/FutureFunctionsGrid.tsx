@@ -20,8 +20,11 @@ import { formatProfileDate } from "../usersGrid/utils/profileUtils";
 import { getStoredFutureFunctionsView, setStoredFutureFunctionsView } from "../utils/navigationState";
 import { useActivity } from "../activity/ActivityContext";
 import { FUTURE_FUNCTIONS_RECORD_SCOPE } from "../activity/activityKeys";
-import { buildActivityColumn } from "../activity/gridActivity";
+import ActivityCellRenderer from "../activity/ActivityCellRenderer";
 import ActivityConfirmAllButton from "../activity/ActivityConfirmAllButton";
+import { Archive, ArchiveRestore, ListChecks, Maximize2, Plus, Redo2, Undo2, X } from "lucide-react";
+import { BUTTON_ICON, TAB_ICON } from "../ui/icons";
+import { usePhoneColumns } from "../usersGrid/hooks/usePhoneColumns";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -352,22 +355,27 @@ const FutureFunctionsGrid: React.FC = () => {
     [fetchFutureFunctions, pushAction]
   );
 
-  // Detail button cell renderer — opens the detail modal
+  // The row's first cell: the button that opens the detail, with the change
+  // dot as a badge on its corner, as the subject tables' profile button. The
+  // dot's own column sat empty on almost every row.
   const DetailCellRenderer = useCallback((params: ICellRendererParams<FutureFunction>) => {
     const data = params.data;
     if (!data) return null;
     return (
-      <button
-        className="ff-detail-open-btn"
-        type="button"
-        onClick={() => setSelectedFunction(data)}
-        title="Otevřít detail"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2"/>
-          <path d="M16.5 16.5L21 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-        </svg>
-      </button>
+      <span className="profile-cell-inner">
+        <button
+          className="profile-cell-btn"
+          type="button"
+          onClick={() => setSelectedFunction(data)}
+          title="Otevřít detail"
+          aria-label="Otevřít detail"
+        >
+          <Maximize2 size={15} strokeWidth={2} aria-hidden />
+        </button>
+        <span className="profile-cell-dot">
+          <ActivityCellRenderer {...(params as unknown as ICellRendererParams)} />
+        </span>
+      </span>
     );
   }, []);
 
@@ -381,10 +389,9 @@ const FutureFunctionsGrid: React.FC = () => {
         onClick={() => handleDeleteFunction(data)}
         className="inrow-delete-btn"
         title="Smazat funkci"
+        aria-label="Smazat funkci"
       >
-        <svg width="14" height="14" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M9 3L3 9M3 3L9 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <X size={15} strokeWidth={2} aria-hidden />
       </button>
     );
   }, [handleDeleteFunction]);
@@ -397,14 +404,11 @@ const FutureFunctionsGrid: React.FC = () => {
       <button
         type="button"
         onClick={() => handleArchiveFunction(data)}
-        className="ff-detail-open-btn"
+        className="inrow-archive-btn"
         title="Archivovat funkci"
+        aria-label="Archivovat funkci"
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M21 8v13H3V8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M1 3h22v5H1z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M10 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
+        <Archive size={15} strokeWidth={2} aria-hidden />
       </button>
     );
   }, [handleArchiveFunction]);
@@ -417,23 +421,11 @@ const FutureFunctionsGrid: React.FC = () => {
       <button
         type="button"
         onClick={() => handleRestoreFunction(data)}
-        className="inrow-restore-btn"
+        className="inrow-approve-btn"
         title="Obnovit funkci (přesunout zpět do aktivní tabulky)"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          color: "var(--ag-header-foreground-color, #aaa)",
-          padding: "2px"
-        }}
+        aria-label="Obnovit funkci"
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <polyline points="1 4 1 10 7 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
+        <ArchiveRestore size={15} strokeWidth={2} aria-hidden />
       </button>
     );
   }, [handleRestoreFunction]);
@@ -484,7 +476,6 @@ const FutureFunctionsGrid: React.FC = () => {
 
   const activeColumnDefs = useMemo<ColDef<FutureFunction>[]>(
     () => ([
-      buildActivityColumn<FutureFunction>(),
       {
         headerName: "",
         colId: "delete",
@@ -506,17 +497,18 @@ const FutureFunctionsGrid: React.FC = () => {
         headerName: "",
         colId: "detail",
         pinned: "left",
-        width: 36,
-        minWidth: 36,
-        maxWidth: 36,
+        width: 44,
+        minWidth: 44,
+        maxWidth: 44,
         suppressMovable: true,
         lockPosition: true,
         sortable: false,
         filter: false,
         resizable: false,
         editable: false,
-        cellClass: "action-cell",
-        headerClass: "action-cell",
+        menuTabs: [],
+        cellClass: "profile-cell",
+        headerClass: "profile-cell",
         cellRenderer: DetailCellRenderer
       },
       {
@@ -653,7 +645,6 @@ const FutureFunctionsGrid: React.FC = () => {
 
   const archiveColumnDefs = useMemo<ColDef<FutureFunction>[]>(
     () => ([
-      buildActivityColumn<FutureFunction>(),
       {
         headerName: "",
         colId: "delete",
@@ -675,17 +666,18 @@ const FutureFunctionsGrid: React.FC = () => {
         headerName: "",
         colId: "detail",
         pinned: "left",
-        width: 36,
-        minWidth: 36,
-        maxWidth: 36,
+        width: 44,
+        minWidth: 44,
+        maxWidth: 44,
         suppressMovable: true,
         lockPosition: true,
         sortable: false,
         filter: false,
         resizable: false,
         editable: false,
-        cellClass: "action-cell",
-        headerClass: "action-cell",
+        menuTabs: [],
+        cellClass: "profile-cell",
+        headerClass: "profile-cell",
         cellRenderer: DetailCellRenderer
       },
       {
@@ -868,7 +860,9 @@ const FutureFunctionsGrid: React.FC = () => {
     () => withActivity(isArchiveView ? archivedFunctions : activeFunctions),
     [withActivity, isArchiveView, archivedFunctions, activeFunctions]
   );
-  const currentColumnDefs = isArchiveView ? archiveColumnDefs : activeColumnDefs;
+  // Delete, archive and restore go to the right end of the row, as in the
+  // subject tables (pinned right on a computer, the scrolled end on a phone).
+  const currentColumnDefs = usePhoneColumns(isArchiveView ? archiveColumnDefs : activeColumnDefs);
   const currentOnCellValueChanged = isArchiveView ? onArchiveCellValueChanged : onCellValueChanged;
 
   // Repaint the row activity dots whenever seen/actor state changes.
@@ -925,45 +919,53 @@ const FutureFunctionsGrid: React.FC = () => {
 
   return (
     <div className="page-container future-functions-page">
-      <div
-        className="header-section"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr auto 1fr",
-          alignItems: "center",
-          gap: "12px"
-        }}
-      >
-        <h1 className="page-title" style={{ justifySelf: "start" }}>
-          Plán budoucích funkcí
-        </h1>
-        <div className="navigation-tabs" style={{ justifySelf: "center" }}>
+      {/* Aktivní / Archiv on the top line, beside the floating buttons, like
+          the status tabs of the subject tables. On a phone the "+" joins them
+          and the title row below is left out. */}
+      <div className="ff-mode-bar">
+        <div className="navigation-tabs">
           <button
             type="button"
             className={`nav-tab${!isArchiveView ? " active" : ""}`}
             onClick={() => setIsArchiveView(false)}
           >
-            📋 Aktivní
+            <span className="nav-tab__content">
+              <span className="nav-tab__label"><ListChecks {...TAB_ICON} />Aktivní</span>
+            </span>
           </button>
           <button
             type="button"
             className={`nav-tab${isArchiveView ? " active" : ""}`}
             onClick={() => setIsArchiveView(true)}
           >
-            📦 Archiv
+            <span className="nav-tab__content">
+              <span className="nav-tab__label"><Archive {...TAB_ICON} />Archiv</span>
+            </span>
           </button>
         </div>
-        <div className="header-actions" style={{ justifySelf: "end" }}>
+        {!isReadOnly && (
+          <button
+            type="button"
+            className="add-user-btn ff-mode-bar__add"
+            onClick={() => openCreateModal(isArchiveView ? "archive" : "active")}
+            disabled={isLoading}
+            title="Přidat funkci"
+            aria-label="Přidat funkci"
+          >
+            <Plus {...BUTTON_ICON} />
+          </button>
+        )}
+      </div>
+      <div className="header-section">
+        <h1 className="page-title">Plán budoucích funkcí</h1>
+        <div className="header-actions">
           <button
             className="undo-redo-btn"
             onClick={undo}
             disabled={!canUndo || isBusy}
             title="Zpět (Ctrl+Z)"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M3 10h10a5 5 0 0 1 0 10H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M7 6l-4 4 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+            <Undo2 {...BUTTON_ICON} />
           </button>
           <button
             className="undo-redo-btn"
@@ -971,10 +973,7 @@ const FutureFunctionsGrid: React.FC = () => {
             disabled={!canRedo || isBusy}
             title="Znovu (Ctrl+Y)"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M21 10H11a5 5 0 0 0 0 10h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M17 6l4 4-4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+            <Redo2 {...BUTTON_ICON} />
           </button>
           {!isReadOnly && (
             <button
@@ -982,53 +981,30 @@ const FutureFunctionsGrid: React.FC = () => {
               onClick={() => openCreateModal(isArchiveView ? "archive" : "active")}
               disabled={isLoading}
             >
-              + Přidat funkci
+              <Plus {...BUTTON_ICON} />
+              <span className="add-user-btn__label">Přidat funkci</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Status summary */}
-      <div
-        className="future-functions-summary"
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "6px",
-          marginBottom: "12px",
-          padding: "10px 14px",
-          borderRadius: "12px",
-          background: "var(--color-surface-alt)",
-          border: "1px solid var(--color-border)",
-          boxShadow: "var(--color-shadow-sm)",
-          textAlign: "left"
-        }}
-      >
+      {/* Status summary: on a phone only the open tab's line, scrolling
+          sideways (FutureFunctionsGrid.css). */}
+      <div className="future-functions-summary">
         {[
-          { label: "Aktivní", total: statusSummary.activeTotal, entries: statusSummary.activeEntries },
-          { label: "Archiv", total: statusSummary.archivedTotal, entries: statusSummary.archivedEntries }
-        ].map(({ label, total, entries }) => (
-          <div key={label} style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-            <span style={{ fontFamily: "var(--font-subheading)", fontWeight: 700, color: "var(--color-text)", minWidth: "90px" }}>
+          { key: "active", label: "Aktivní", total: statusSummary.activeTotal, entries: statusSummary.activeEntries },
+          { key: "archive", label: "Archiv", total: statusSummary.archivedTotal, entries: statusSummary.archivedEntries }
+        ].map(({ key, label, total, entries }) => (
+          <div
+            key={key}
+            className={`ff-summary-row${(key === "archive") === isArchiveView ? " is-current" : ""}`}
+          >
+            <span className="ff-summary-label">
               {label} ({total})
             </span>
             {entries.map(({ status, count }) => (
-              <span
-                key={status}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "5px",
-                  padding: "3px 10px",
-                  borderRadius: "999px",
-                  background: "var(--color-surface-hover)",
-                  border: "1px solid var(--color-border)",
-                  color: "var(--color-text)",
-                  fontFamily: "var(--font-subheading)",
-                  fontSize: "0.85rem"
-                }}
-              >
-                <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: STATUS_COLOR_MAP[status] ?? "#888", flexShrink: 0 }} />
+              <span key={status} className="ff-summary-chip">
+                <span className="ff-summary-dot" style={{ backgroundColor: STATUS_COLOR_MAP[status] ?? "#888" }} />
                 {status}: {count}
               </span>
             ))}

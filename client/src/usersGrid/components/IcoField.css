@@ -1,10 +1,21 @@
 /* IČO field: the number, and under it what the ARES register says about it. */
 
+/* As wide as the other fields: it shrank to its content and its input stuck
+   out of it. */
 .ico-field {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
+}
+
+/* In this column the input's width: 100% is not shrunk by a row, so its
+   padding has to be inside it. */
+.ico-field .editable-input {
+  box-sizing: border-box;
+  width: 100%;
 }
 
 .ico-field--invalid .editable-input {

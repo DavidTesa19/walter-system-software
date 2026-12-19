@@ -167,13 +167,17 @@ export default function PipelineView({ onOpenRecord }: { onOpenRecord: (action: 
               <div className="pl-columns" role="img" aria-label={`${monthMetric === 'created' ? 'Nové' : 'Získané'} zakázky za posledních 12 měsíců`}>
                 {summary.months.map((month) => {
                   const amount = month[monthMetric];
+                  const [monthName, year] = month.label.split(' ');
                   return (
                     <div key={month.key} className="pl-column" title={`${month.label}: ${zakazky(amount)}`}>
                       <span className="pl-column-value">{amount || ''}</span>
                       <span className="pl-column-track">
                         <span className="pl-column-fill" style={{ height: `${monthMax ? (amount / monthMax) * 100 : 0}%` }} />
                       </span>
-                      <span className="pl-column-label">{month.label}</span>
+                      <span className="pl-column-label">
+                        {monthName}
+                        {year && <span className="pl-column-year"> {year}</span>}
+                      </span>
                     </div>
                   );
                 })}

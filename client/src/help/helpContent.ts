@@ -205,8 +205,10 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
-    id: "jarvis",
-    title: "Jarvis",
+    // Not "jarvis": that is JARVIS_TOPIC (the assistant itself), shown beside
+    // this one; the same id gave Nápověda two "Jarvis" links to one place.
+    id: "jarvis-screen",
+    title: "Obrazovka Jarvis",
     views: ["jarvis"],
     summary: "Jarvis na celé obrazovce. Velín: Jarvis a konverzace uprostřed, vpravo panel Přehled s tím, co je potřeba teď.",
     points: [

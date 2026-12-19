@@ -15,7 +15,7 @@ import { useAuth } from '../auth/AuthContext';
 import { formatSize, namePastedImage, shrinkImage } from '../jarvis/attachmentFiles';
 import { TAB_ICON } from '../ui/icons';
 import type { BugReport, BugScreenshot, BugSeverity } from './bugsApi';
-import { MAX_SCREENSHOTS, SEVERITIES, bugsApi, captureScreen, formatDateTime, notifyBugsChanged } from './bugsApi';
+import { MAX_SCREENSHOTS, SEVERITIES, bugsApi, canCaptureScreen, captureScreen, formatDateTime, notifyBugsChanged } from './bugsApi';
 import { insertDictation, titleFromDictation } from './dictation';
 import { useDictation } from './useDictation';
 import './Bugs.css';
@@ -23,6 +23,11 @@ import './Bugs.css';
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const TITLE_MAX = 300;
 const DESCRIPTION_MAX = 10000;
+
+/** A phone or tablet: no Ctrl+V and nothing to drag from, so the hint says
+ *  how a screenshot gets in there instead. */
+const isTouchScreen = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 interface NewReportProps {
   report?: undefined;
@@ -450,13 +455,21 @@ const BugReportDialog: React.FC<BugReportDialogProps> = (props) => {
                   </span>
                 )}
                 <div className="bug-dropzone-actions">
-                  <button type="button" className="bug-btn bug-btn--ghost" onClick={() => void capture()} disabled={full}>
-                    Vyfotit obrazovku
-                  </button>
+                  {/* Only where the browser can do it: on a phone the button
+                      only ever answered with an error. */}
+                  {canCaptureScreen() && (
+                    <button type="button" className="bug-btn bug-btn--ghost" onClick={() => void capture()} disabled={full}>
+                      Vyfotit obrazovku
+                    </button>
+                  )}
                   <button type="button" className="bug-btn bug-btn--ghost" onClick={() => fileInputRef.current?.click()} disabled={full}>
                     Vybrat soubor
                   </button>
-                  <span className="bug-hint">nebo vložte Ctrl+V / přetáhněte sem</span>
+                  <span className="bug-hint">
+                    {isTouchScreen
+                      ? 'Snímek pořiďte tlačítky telefonu a vyberte ho jako soubor.'
+                      : 'nebo vložte Ctrl+V / přetáhněte sem'}
+                  </span>
                 </div>
                 <input
                   ref={fileInputRef}

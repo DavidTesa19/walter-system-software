@@ -1,214 +1,231 @@
+/* Správa › Správa uživatelů: accounts, their role and section, passwords.
+   Laid out like the other admin screens (Analytika zakázek, Dokumenty): the
+   palette's colours and the --ui-* scale only, so it reads in dark mode too.
+   Its buttons used to be mixed with white and turned white on white there. */
+
 .admin-users-view {
-  --admin-surface: color-mix(in srgb, var(--color-surface, #ffffff) 94%, var(--color-background, #f8fafc) 6%);
-  --admin-surface-strong: color-mix(in srgb, var(--color-surface, #ffffff) 88%, var(--color-accent, #0ea5e9) 12%);
-  --admin-border: color-mix(in srgb, var(--color-border, rgba(15, 23, 42, 0.14)) 88%, transparent);
-  --admin-shadow: 0 22px 50px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 32px;
-  font-family: var(--font-body, "Sora", "Inter", "Segoe UI", sans-serif);
-  background:
-    radial-gradient(circle at top right, color-mix(in srgb, var(--color-accent, #0ea5e9) 10%, transparent) 0, transparent 32%),
-    linear-gradient(180deg, color-mix(in srgb, var(--color-background, #f8fafc) 96%, white 4%) 0%, var(--color-background, #f8fafc) 100%);
+  gap: 1rem;
+  padding: 0.5rem 1.5rem 1.5rem;
+  color: var(--color-text);
+  background: var(--page-bg, var(--color-background));
 }
 
 .admin-users-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
-  padding: 4px 2px;
+  gap: 1rem;
 }
 
 .admin-users-eyebrow {
-  display: inline-block;
-  margin-bottom: 10px;
-  color: var(--color-accent, #0ea5e9);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  display: block;
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 650;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .admin-users-header h1 {
-  margin: 0;
-  font-size: clamp(2rem, calc(3vw / var(--app-zoom, 1)), 3rem);
-  line-height: 0.98;
-  font-family: var(--font-subheading, "Sora", "Inter", "Segoe UI", sans-serif);
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  margin: 0.15rem 0 0.25rem;
+  font-size: var(--ui-text-xl, 18px);
+  font-weight: 650;
 }
 
 .admin-users-header p {
-  margin: 12px 0 0;
-  max-width: 760px;
-  color: var(--color-text-muted, #5f6b76);
-  font-size: 0.98rem;
-  line-height: 1.6;
+  margin: 0;
+  max-width: 720px;
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-sm, 12.5px);
+  line-height: 1.5;
+}
+
+/* Buttons: Uložit and Vytvořit filled, Obnovit and Nastavit heslo outlined. */
+.admin-users-refresh,
+.admin-users-save {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: var(--ui-control-h, 32px);
+  padding: 0 0.85rem;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-md, 8px);
+  font: inherit;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--ui-transition, 120ms ease), border-color var(--ui-transition, 120ms ease), opacity var(--ui-transition, 120ms ease);
+}
+
+.admin-users-save {
+  background: var(--fill-primary, var(--color-primary));
+  color: var(--color-primary-contrast, #ffffff);
+}
+
+.admin-users-save:hover:not(:disabled) {
+  background: var(--fill-primary-hover, var(--fill-primary, var(--color-primary)));
 }
 
 .admin-users-refresh,
-.admin-users-save {
-  border: 1px solid color-mix(in srgb, var(--color-accent, #0ea5e9) 30%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent, #0ea5e9) 14%, white) 0%, color-mix(in srgb, var(--color-accent, #0ea5e9) 8%, white) 100%);
-  color: var(--color-text, #0f172a);
-  border-radius: 14px;
-  padding: 11px 16px;
-  font-weight: 700;
-  font-family: var(--font-body, "Sora", "Inter", "Segoe UI", sans-serif);
-  cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+.admin-users-save--secondary {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
-.admin-users-refresh:hover,
-.admin-users-save:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 22px rgba(14, 165, 233, 0.12);
+.admin-users-refresh:hover:not(:disabled),
+.admin-users-save--secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
 }
 
 .admin-users-refresh:disabled,
 .admin-users-save:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
-  transform: none;
-  box-shadow: none;
+  opacity: 0.55;
 }
 
+/* Five numbers: one row on a computer; narrower, the total gets a row of
+   its own and the four sections go two by two (no orphan tile). */
 .admin-users-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
 .admin-users-metric,
 .admin-users-card {
-  border: 1px solid var(--admin-border);
-  background: var(--admin-surface);
-  border-radius: 24px;
-  box-shadow: var(--admin-shadow);
-  backdrop-filter: blur(10px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-lg, 12px);
+  background: var(--fill-surface, var(--color-surface));
+  box-shadow: var(--ui-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.06));
 }
 
 .admin-users-metric {
-  padding: 22px 22px 20px;
-  position: relative;
-  overflow: hidden;
-}
-
-.admin-users-metric::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: 100%;
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-accent, #0ea5e9), color-mix(in srgb, var(--color-primary, #2563eb) 55%, white 45%));
-  opacity: 0.6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 0.9rem;
+  min-width: 0;
 }
 
 .admin-users-metric-value {
-  display: block;
-  font-size: 2rem;
-  font-weight: 800;
-  font-family: var(--font-subheading, "Sora", "Inter", "Segoe UI", sans-serif);
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Above the number, like the other screens' tiles. */
 .admin-users-metric-label {
-  display: block;
-  margin-top: 8px;
-  color: var(--color-text-muted, #5f6b76);
-  font-size: 0.92rem;
+  order: -1;
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 
 .admin-users-card {
-  padding: 24px;
-}
-
-.admin-users-create-header h2 {
-  margin: 0;
-  font-size: 1.28rem;
-  font-family: var(--font-subheading, "Sora", "Inter", "Segoe UI", sans-serif);
-  font-weight: 750;
-}
-
-.admin-users-create-header p,
-.admin-users-list-header p {
-  margin: 6px 0 0;
-  color: var(--color-text-muted, #5f6b76);
-  line-height: 1.55;
-}
-
-.admin-users-create-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(180px, 1fr));
-  gap: 16px;
-  margin-top: 22px;
-}
-
-.admin-users-create-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--admin-border);
+  padding: 1rem 1.1rem;
 }
 
 .admin-users-card--narrow {
   max-width: 560px;
 }
 
+.admin-users-card--narrow h1 {
+  margin: 0 0 0.4rem;
+  font-size: var(--ui-text-xl, 18px);
+  font-weight: 650;
+}
+
+.admin-users-create-header h2,
+.admin-users-list-header h2 {
+  margin: 0;
+  font-size: var(--ui-text-lg, 15px);
+  font-weight: 650;
+}
+
+.admin-users-create-header p,
+.admin-users-list-header p {
+  margin: 0.2rem 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-sm, 12.5px);
+  line-height: 1.45;
+}
+
+/* auto-fit: five fixed 180 px columns were wider than a laptop's page. */
+.admin-users-create-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.admin-users-create-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
 .admin-users-feedback {
-  border-radius: 14px;
-  padding: 12px 14px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-md, 8px);
+  color: var(--color-text);
+  font-size: var(--ui-text-sm, 12.5px);
   font-weight: 600;
 }
 
 .admin-users-feedback--error {
-  background: rgba(220, 38, 38, 0.12);
-  color: #991b1b;
+  border-color: color-mix(in srgb, var(--color-danger, #dc2626) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-danger, #dc2626) 10%, transparent);
 }
 
 .admin-users-feedback--success {
-  background: rgba(22, 163, 74, 0.12);
-  color: #166534;
+  border-color: color-mix(in srgb, var(--color-success, #16a34a) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-success, #16a34a) 10%, transparent);
 }
 
 .admin-users-state {
-  padding: 22px 4px 8px;
-  color: var(--color-text-muted, #5f6b76);
+  padding: 1rem 0.25rem 0.5rem;
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-sm, 12.5px);
 }
 
 .admin-users-list-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
-}
-
-.admin-users-list-header h2 {
-  margin: 0;
-  font-size: 1.28rem;
-  font-family: var(--font-subheading, "Sora", "Inter", "Segoe UI", sans-serif);
-  font-weight: 750;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
 }
 
 .admin-users-list-count {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 14px;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-accent, #0ea5e9) 12%, white);
-  border: 1px solid color-mix(in srgb, var(--color-accent, #0ea5e9) 24%, transparent);
-  font-weight: 800;
-  font-family: var(--font-subheading, "Sora", "Inter", "Segoe UI", sans-serif);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary-text, var(--color-primary));
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Users: one rounded row each. */
 .admin-users-table-wrap {
   overflow-x: auto;
 }
@@ -216,202 +233,258 @@
 .admin-users-table {
   width: 100%;
   border-collapse: separate;
-  border-spacing: 0 12px;
+  border-spacing: 0 6px;
 }
 
 .admin-users-table th,
 .admin-users-table td {
-  padding: 16px 14px;
-  border-bottom: none;
+  padding: 10px 12px;
   text-align: left;
   vertical-align: top;
-  background: color-mix(in srgb, var(--color-surface, #ffffff) 96%, var(--color-accent, #0ea5e9) 4%);
 }
 
 .admin-users-table th {
-  color: var(--color-text-muted, #5f6b76);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  padding: 0 12px 2px;
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 650;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: transparent;
-  padding: 0 14px 6px;
+  white-space: nowrap;
 }
 
-.admin-users-table tbody tr {
-  filter: drop-shadow(0 10px 22px rgba(15, 23, 42, 0.06));
+.admin-users-table tbody td {
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-text) 3%, var(--color-surface));
+  font-size: var(--ui-text-sm, 12.5px);
 }
 
 .admin-users-table tbody td:first-child {
-  border-top-left-radius: 18px;
-  border-bottom-left-radius: 18px;
+  border-left: 1px solid var(--color-border);
+  border-top-left-radius: var(--ui-radius-lg, 12px);
+  border-bottom-left-radius: var(--ui-radius-lg, 12px);
 }
 
 .admin-users-table tbody td:last-child {
-  border-top-right-radius: 18px;
-  border-bottom-right-radius: 18px;
+  border-right: 1px solid var(--color-border);
+  border-top-right-radius: var(--ui-radius-lg, 12px);
+  border-bottom-right-radius: var(--ui-radius-lg, 12px);
 }
 
 .admin-users-table tbody tr:hover td {
-  background: color-mix(in srgb, var(--color-surface, #ffffff) 90%, var(--color-accent, #0ea5e9) 10%);
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface));
+}
+
+.admin-users-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-xs, 11.5px);
+  white-space: nowrap;
 }
 
 .admin-users-identity {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+  min-height: var(--ui-control-h, 32px);
 }
 
-.admin-users-self-badge,
-.admin-users-role {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 0.78rem;
-  font-weight: 700;
+.admin-users-identity strong {
+  font-size: var(--ui-text-md, 13.5px);
+  font-weight: 650;
 }
 
 .admin-users-self-badge {
-  background: color-mix(in srgb, var(--color-accent, #0ea5e9) 16%, white);
-  color: color-mix(in srgb, var(--color-accent, #0ea5e9) 82%, black 18%);
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-primary-text, var(--color-primary));
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 650;
 }
 
-.admin-users-role {
-  background: rgba(15, 23, 42, 0.07);
-  color: var(--color-text, #1e293b);
-  text-transform: capitalize;
-}
-
-.admin-users-role--admin {
-  background: rgba(180, 83, 9, 0.16);
-  color: #92400e;
-}
-
-.admin-users-scope-field {
+.admin-users-scope-field,
+.admin-users-password-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The create form's field names, and the notes under a row's fields. */
+.admin-users-scope-field span,
+.admin-users-password-field span,
+.admin-users-inline-note {
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-xs, 11.5px);
+  line-height: 1.35;
+}
+
+.admin-users-create-grid .admin-users-scope-field > span,
+.admin-users-password-field span {
+  font-weight: 600;
 }
 
 .admin-users-scope-field input,
-.admin-users-scope-field select {
-  min-width: 160px;
-  border: 1px solid color-mix(in srgb, var(--color-border, rgba(15, 23, 42, 0.16)) 86%, transparent);
-  border-radius: 14px;
-  padding: 11px 13px;
-  background: color-mix(in srgb, var(--color-surface, #ffffff) 96%, var(--color-background, #f8fafc) 4%);
-  color: var(--color-text, #1e293b);
-  font-family: var(--font-body, "Sora", "Inter", "Segoe UI", sans-serif);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+.admin-users-scope-field select,
+.admin-users-password-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 140px;
+  height: var(--ui-control-h, 32px);
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-md, 8px);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--ui-text-md, 13.5px);
+  transition: border-color var(--ui-transition, 120ms ease), box-shadow var(--ui-transition, 120ms ease);
+}
+
+.admin-users-scope-field input:disabled,
+.admin-users-scope-field select:disabled,
+.admin-users-password-field input:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .admin-users-scope-field input:focus,
 .admin-users-scope-field select:focus,
 .admin-users-password-field input:focus {
   outline: none;
-  border-color: color-mix(in srgb, var(--color-accent, #0ea5e9) 56%, transparent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent, #0ea5e9) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 60%, var(--color-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent);
 }
 
 .admin-users-actions-cell {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-width: 220px;
-}
-
-.admin-users-password-field {
-  display: flex;
-  flex-direction: column;
   gap: 8px;
-}
-
-.admin-users-password-field span {
-  color: var(--color-text-muted, #5f6b76);
-  font-size: 0.8rem;
-  line-height: 1.35;
-}
-
-.admin-users-password-field input {
-  border: 1px solid color-mix(in srgb, var(--color-border, rgba(15, 23, 42, 0.16)) 86%, transparent);
-  border-radius: 14px;
-  padding: 11px 13px;
-  background: color-mix(in srgb, var(--color-surface, #ffffff) 96%, var(--color-background, #f8fafc) 4%);
-  color: var(--color-text, #1e293b);
-  font-family: var(--font-body, "Sora", "Inter", "Segoe UI", sans-serif);
-}
-
-.admin-users-save--secondary {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-surface, #ffffff) 88%, var(--color-accent, #0ea5e9) 12%) 0%, color-mix(in srgb, var(--color-surface, #ffffff) 76%, var(--color-accent, #0ea5e9) 24%) 100%);
-}
-
-.admin-users-scope-field span,
-.admin-users-inline-note {
-  color: var(--color-text-muted, #5f6b76);
-  font-size: 0.8rem;
-  line-height: 1.35;
-}
-
-.admin-users-identity strong {
-  font-size: 0.98rem;
-  font-family: var(--font-subheading, "Sora", "Inter", "Segoe UI", sans-serif);
+  min-width: 170px;
 }
 
 @media (max-width: 960px) {
-  .admin-users-view {
-    padding: 22px 18px;
-  }
-
-  .admin-users-header {
-    flex-direction: column;
-  }
-
   .admin-users-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .admin-users-create-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .admin-users-metric:first-child {
+    grid-column: 1 / -1;
   }
 
   .admin-users-create-actions {
     flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .admin-users-list-header {
-    flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
   }
 }
 
-@media (max-width: 640px) {
+/* Phones: each user is a card. As a table it was 1 244 px wide in a 310 px
+   box, and every row was a screen tall. */
+@media (max-width: 768px) {
   .admin-users-view {
-    padding: 18px 14px;
-  }
-
-  .admin-users-metrics {
-    grid-template-columns: 1fr;
-  }
-
-  .admin-users-create-grid {
-    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem 1rem;
   }
 
   .admin-users-card {
-    padding: 18px;
-    border-radius: 20px;
+    padding: 0.85rem;
   }
 
-  .admin-users-table th,
-  .admin-users-table td {
-    padding: 12px 10px;
-    font-size: 0.92rem;
+  .admin-users-metric {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .admin-users-metric-value {
+    font-size: 1.25rem;
+  }
+
+  .admin-users-table-wrap {
+    overflow: visible;
+  }
+
+  .admin-users-table,
+  .admin-users-table tbody {
+    display: block;
+  }
+
+  .admin-users-table thead {
+    display: none;
+  }
+
+  .admin-users-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--ui-radius-lg, 12px);
+    background: color-mix(in srgb, var(--color-text) 3%, var(--color-surface));
+  }
+
+  .admin-users-table tbody td,
+  .admin-users-table tbody td:first-child,
+  .admin-users-table tbody td:last-child,
+  .admin-users-table tbody tr:hover td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .admin-users-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--color-text-muted);
+    font-size: var(--ui-text-xs, 11.5px);
+    font-weight: 600;
+  }
+
+  /* Name and dates; role | section; e-mail; Uložit and the password. */
+  .admin-users-cell--identity,
+  .admin-users-cell--email,
+  .admin-users-cell--actions {
+    grid-column: 1 / -1;
+  }
+
+  .admin-users-dates {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    white-space: normal;
+  }
+
+  .admin-users-table .admin-users-scope-field input,
+  .admin-users-table .admin-users-scope-field select {
+    min-width: 0;
+  }
+
+  /* The role's and section's own names say enough here, and what the
+     e-mail is for is said once, on the first card. */
+  .admin-users-table .admin-users-scope-field select + span,
+  .admin-users-table tbody tr:not(:first-child) .admin-users-cell--email .admin-users-scope-field span {
+    display: none;
   }
 
   .admin-users-actions-cell {
-    min-width: 180px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    min-width: 0;
+  }
+
+  .admin-users-actions-cell > :not(.admin-users-password-field):not(.admin-users-save--secondary) {
+    grid-column: 1 / -1;
   }
 }

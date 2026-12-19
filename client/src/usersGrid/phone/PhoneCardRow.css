@@ -113,6 +113,23 @@
   flex: none;
 }
 
+/* The place (often a whole address) takes what is left and ends in "…":
+   it used to run off the card's edge, cut mid-letter. */
+.phone-card__chip--place {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.phone-card__chip--place svg {
+  flex: none;
+}
+
+.phone-card__chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .phone-card__chevron {
   flex: none;
   color: color-mix(in srgb, var(--color-text-muted) 70%, transparent);
@@ -134,8 +151,8 @@
   }
 
   .phone-view-toggle button {
-    width: 28px;
-    height: 26px;
+    width: 32px;
+    height: calc(var(--ui-control-h, 32px) - 6px);
     display: inline-flex;
     align-items: center;
     justify-content: center;

@@ -97,8 +97,24 @@ browser's serif to a modern sans-serif. It must look right the first time.
   full-width ag-Grid row; `usePhoneCardGrid` remounts the grid by mode) with
   a cards / table switch (`PhoneViewToggle`, `walterGrid.phoneView`). On a
   phone the header is one row (tabs, switch, +): undo/redo, the section
-  switch and tab icons are hidden, and the floating ?, bug and Úkoly buttons
-  become 32 px icons inside the top bar.
+  switch and tab icons are hidden, and the floating search, bug and Úkoly
+  buttons become icons of the control height inside the top bar.
+- **Phones get bigger controls** (2026-12-18): below 768 px `--ui-control-h`
+  is 36 px (`-sm` 32) in global.css, so everything built on the token grows
+  for fingers (tabs were 26 px tall). Size new controls with the token, not
+  a fixed 32 px, and they follow.
+- **Page headers of the non-grid screens** (Analytika zakázek, Dokumenty,
+  Úkoly, Hlášení chyb, Správa uživatelů): an eyebrow (`--ui-text-xs`,
+  uppercase, muted), the title at `--ui-text-xl` / 650, one muted line;
+  the root padded `0.5rem 1.5rem 1.5rem` (`0.5rem 0.75rem 1rem` on a phone)
+  with `background: var(--page-bg, var(--color-background))`. Every set of
+  tabs or filters is the segmented control, the calendar's view switch
+  included; one filled button per toolbar.
+- **Never `color-mix(…, white)` for a surface or a button.** It stays light
+  in dark mode: Správa uživatelů had white buttons with white text until
+  2026-12-18. Mix with `var(--color-surface)` or `transparent`.
+  `--color-muted` is an alias of `--color-text-muted` (global.css), for the
+  older stylesheets that use it.
 
 ## App zoom (`client/src/zoom/`)
 
@@ -167,6 +183,11 @@ These are load-bearing and easy to reintroduce:
   of a horizontal scroll (felt as lag). `useGridColumnLayout` only puts the
   header and fake scrollbar back on the rows' offset once scrolling pauses;
   the rows are never written.
+- **ag-Grid keeps the overlay's class after hiding it**
+  (`.ag-overlay.ag-hidden` still holds `.ag-overlay-no-rows-wrapper`). A
+  `:has(.ag-overlay-no-rows-wrapper)` rule matched every table that had once
+  been empty and hid its rows (blank tables on phones, until 2026-12-18).
+  Match `.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper`.
 - Prefer ag-Grid's own APIs (`ensureColumnVisible`, `getColumnState`,
   `sizeColumnsToFit`) over hand-computed pixel maths against ag-Grid's internal
   DOM. Its internals (`.ag-center-cols-container` height, the fake horizontal
@@ -196,7 +217,13 @@ Phones get the same app: no separate code and no app store. Below 768 px
   with the profile button (pinned left, 44 px), which carries the change dot
   as a badge (`ProfileCellRenderer`); the dot no longer has a column of its
   own, which sat empty on almost every row. A new row-button column belongs
-  in `ROW_BUTTON_ORDER`.
+  in `ROW_BUTTON_ORDER` (Budoucí funkce's `restore` is in it). Row buttons
+  draw Lucide icons (`RowActionCellRenderers.tsx`). In card mode the grid
+  has `suppressHorizontalScroll` (the cards are screen-wide).
+- **Budoucí funkce** is laid out like a grid screen (2026-12-18): the
+  Aktivní / Archiv tabs on the floating buttons' line, title and
+  "+ Přidat funkci" below, a one-line summary on a phone (only the open
+  tab's row) with the tabs and "+" in one row.
 - **Calendar** opens in the list week view ("Program") on a phone. Events
   are added with the toolbar's "+ Nová událost" (its own full-width row on a
   phone) or a tap: on touch, `dateClick` creates at once (FullCalendar's
@@ -211,7 +238,32 @@ Phones get the same app: no separate code and no app store. Below 768 px
   close button in the header's corner and the theme switch hidden (it is in
   the menu). Every screen: the title is the subject's own name (not
   "Klient"), with Zavolat / E-mail / Web quick actions from its first
-  phone, e-mail and website.
+  phone, e-mail and website; the subject column under it no longer repeats
+  "Klient" and the code. The create form hides the theme switch there too.
+- **Týmový chat on a phone** (2026-12-18): the room list or the open room,
+  never both; the room has a back button, the message box at the bottom
+  (send as an icon, no autofocus, so the keyboard does not jump up), the
+  emoji and reaction pickers as sheets along the bottom edge. A message's
+  reaction "+" is in its action row. The Jarvis launcher hides in an open
+  room (@Jarvis answers there).
+- **Úkoly window on a phone**: a sheet under the top bar over a dimmed
+  backdrop (tap beside it, or the Úkoly icon, folds it). It starts folded
+  on a phone and folds on every screen change; on a computer it stays a
+  window in the corner.
+- **Jarvis launcher on a phone**: a 48 px button in the corner that slides
+  away while the page scrolls down (`useLauncherTuck`) and hides under the
+  menu drawer, the Úkoly sheet, the create form and an open chat room.
+- **index.html's viewport** has `maximum-scale=1` (an iPhone zooms the page
+  into any focused input under 16 px and leaves it zoomed; the app's own
+  pinch zoom still works) and `interactive-widget=resizes-content` (Android's
+  keyboard shrinks the layout instead of covering the message box).
+- The fullscreen screens (Jarvis, Kalendář, Týmový chat) drop the body's
+  8 px margin (`body:has(.main-content--fullscreen)`, Sidebar.css): with it
+  the page was 16 px taller than the window and the chat box sat below it.
+- Touch-only details: the search window has a ✕ (no Esc key), the bug
+  dialog offers "Vyfotit obrazovku" only where `getDisplayMedia` exists
+  (not on phones, the Android WebView or iOS), and its hint says to pick
+  a screenshot as a file.
 - **Sidebar** (2026-11-13, denser 2026-11-14): rows are 32 px
   (`--ui-control-h`), the header 52 px, so the folded menu fits a laptop
   screen without scrolling. Sekce (Growth Club, Veřejné and Neveřejné open
@@ -282,7 +334,9 @@ Phones get the same app: no separate code and no app store. Below 768 px
 - To test, `resize_window` the preview to the `mobile` preset and measure with
   JS (bounding rects, `scrollWidth`, the grid API). The pane is often hidden or
   narrow: set an explicit 1280×800 size to check desktop, not the `desktop`
-  preset.
+  preset. **Reload after resizing**: the hidden pane fires no matchMedia
+  `change` events, so `useIsPhone` keeps the old answer until a reload
+  (CSS media queries do follow). Smooth scrolling does not run there either.
 
 ## Verifying grid changes locally
 
@@ -856,9 +910,11 @@ check a new screen's top-right corner against the buttons.
 Claude (model `JARVIS_MODEL`, default `claude-opus-5-5`; effort `JARVIS_EFFORT`,
 default `medium`) behind a manual streaming tool loop (`agent.js`), relayed to
 the browser as Server-Sent Events from `POST /api/jarvis/chat`. The panel opens
-from a floating launcher in the bottom-right corner or Alt+J; the launcher sits
-above the footer, or above the message box on Týmový chat, whose
-send button is in that corner (`launcherPlacement` in App.tsx). Jarvis's CSS
+from a launcher in the bottom-right corner or Alt+J (`launcherPlacement` in
+App.tsx): docked in the footer's right end, which the footer keeps free
+(floating above it, it covered every table's last rows); in the corner on
+the screens without a footer; above the message box on Týmový chat, whose
+send button is in that corner. Phones: see Phone layout. Jarvis's CSS
 names its own sans-serif font (`--jarvis-font`). Needs `ANTHROPIC_API_KEY`;
 `JARVIS_HOURLY_LIMIT` caps turns per user (default 60).
 

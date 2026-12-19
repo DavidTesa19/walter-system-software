@@ -3268,6 +3268,19 @@
     display: none;
   }
 
+  /* The profile's header already names the type and code ("Klient",
+     "K001"); the subject column repeated both under it. Its date stays. */
+  .ec-profile-panel:not(.ec-create-panel) .entity-column .ec-column-title,
+  .ec-profile-panel:not(.ec-create-panel) .entity-column .ec-column-id {
+    display: none;
+  }
+
+  /* "Vytvořit i v sekci …" under the title, one per line from the left
+     edge: aligned right, lines of different lengths made a staircase. */
+  .ec-create-checkbox-group {
+    align-items: flex-start;
+  }
+
   .ec-profile-close {
     position: absolute;
     top: 0.5rem;

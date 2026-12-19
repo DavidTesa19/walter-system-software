@@ -106,9 +106,38 @@
   to { opacity: 1; transform: none; }
 }
 
-@media (max-width: 520px) {
+/* On a computer the open window takes the Úkoly button's place. */
+.floating-tools--open .floating-tool--tasks {
+  display: none;
+}
+
+.tasks-widget-backdrop {
+  display: none;
+}
+
+/* Phones: a sheet under the top bar, across the screen. Opened inside the
+   bar's row of icons, it pushed them over the menu button and the title. */
+@media (max-width: 768px) {
+  .floating-tools--open .floating-tool--tasks {
+    display: inline-flex;
+    background: color-mix(in srgb, var(--color-primary, #2563eb) 14%, transparent);
+  }
+
   .tasks-widget {
-    width: calc(calc(100vw / var(--app-zoom, 1)) - 80px);
+    position: fixed;
+    top: calc(var(--mobile-topbar-height, 52px) + 6px);
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: calc(calc(100dvh / var(--app-zoom, 1)) - var(--mobile-topbar-height, 52px) - 16px);
+    transform-origin: top center;
+  }
+
+  .tasks-widget-backdrop {
+    display: block;
+    position: fixed;
+    inset: var(--mobile-topbar-height, 52px) 0 0 0;
+    background: rgba(15, 23, 42, 0.35);
   }
 }
 
@@ -251,12 +280,9 @@
   flex: 0 0 var(--floating-tools-band, 30px);
 }
 
-/* Budoucí funkce is sized like a grid screen but has "+ Přidat funkci" in the
-   corner: its page takes the band inside its own fixed height instead. */
-.future-functions-page {
-  box-sizing: border-box;
-  padding-top: 48px;
-}
+/* Budoucí funkce is laid out like the grid screens: its Aktivní / Archiv tabs
+   share the top line with these buttons and "+ Přidat funkci" sits on the
+   line below (FutureFunctionsGrid.css). */
 
 /* Phones: the buttons become icons in the top bar (Sidebar.css keeps the
    title clear of them). Úkoly drops its word; its count sits on the icon. */

@@ -563,6 +563,14 @@
   max-height: calc(100vh / var(--app-zoom, 1));
 }
 
+/* The full-screen screens (Jarvis, Kalendář, Týmový chat) are exactly as tall
+   as the window. The browser's 8px body margin, which the other screens are
+   laid out around, added 16px to them: the page scrolled and their bottom
+   edge, the chat's message box included, sat below the window. */
+body:has(.main-content--fullscreen) {
+  margin: 0;
+}
+
 @media (max-width: 960px) {
   .sidebar {
     width: 240px;
@@ -642,13 +650,13 @@
     background: var(--color-surface-alt);
   }
 
-  /* Room on the right for the two floating buttons (bug, Úkoly), which sit
-     in the bar as 32 px icons (FloatingTools.css). Help is in the drawer,
-     next to the account. */
+  /* Room on the right for the three floating buttons (search, bug, Úkoly),
+     which sit in the bar as icons of the control height (FloatingTools.css).
+     Help is in the drawer, next to the account. */
   .mobile-topbar-title {
     flex: 1;
     min-width: 0;
-    padding-right: 114px;
+    padding-right: calc(3 * var(--ui-control-h, 32px) + 16px);
     overflow: hidden;
     font-family: var(--font-heading, var(--font-body, "Inter", system-ui, sans-serif));
     font-size: 1rem;

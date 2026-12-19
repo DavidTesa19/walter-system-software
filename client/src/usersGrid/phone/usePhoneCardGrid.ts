@@ -21,6 +21,9 @@ export function usePhoneCardGrid() {
             fullWidthCellRenderer: PhoneCardRow,
             rowHeight: PHONE_CARD_HEIGHT,
             headerHeight: 0,
+            // A card is as wide as the screen: the table's 1 900 px of
+            // columns only left an empty scrollbar under the cards.
+            suppressHorizontalScroll: true,
           }
         : {},
     [cards],

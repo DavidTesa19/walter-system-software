@@ -5,7 +5,8 @@
   right: 0;
   background: var(--fill-surface, var(--color-surface));
   border-top: 1px solid var(--color-border);
-  padding: 0.75rem 1.5rem;
+  /* The right end is the Jarvis launcher's (JarvisPanel.css). */
+  padding: 0.75rem 70px 0.75rem 1.5rem;
   z-index: 90; /* Below sidebar (100) but above content */
   box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
   display: flex;
@@ -40,6 +41,10 @@
   overflow-x: auto;
   scrollbar-width: none;
   padding: 3px 2px;
+  /* A row cut off by the zoom control fades out instead of ending mid-word,
+     which read as a rendering fault. */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
 
 .footer-links::-webkit-scrollbar {

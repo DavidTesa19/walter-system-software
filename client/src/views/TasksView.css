@@ -1,75 +1,74 @@
+/* Úkoly: the header like the other screens' (eyebrow, title, one line), the
+   Moje / Tým / Kolegové switch a segmented control like every other tab set. */
 .tasks-view {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 32px;
+  gap: 1rem;
+  padding: 0.5rem 1.5rem 1.5rem;
   min-height: 100%;
   box-sizing: border-box;
-  background:
-    radial-gradient(circle at top right, color-mix(in srgb, var(--color-primary, #2563eb) 8%, transparent) 0, transparent 34%),
-    var(--color-background, #f8fafc);
+  background: var(--page-bg, var(--color-background, #f8fafc));
 }
 
 .tasks-header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
+  gap: 1rem;
   flex-wrap: wrap;
 }
 
 .tasks-eyebrow {
-  display: inline-block;
-  margin-bottom: 10px;
-  color: var(--color-accent, #0ea5e9);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 650;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .tasks-header h1 {
-  margin: 0;
-  font-size: clamp(1.8rem, calc(3vw / var(--app-zoom, 1)), 2.6rem);
-  line-height: 1.05;
-  font-family: var(--font-subheading, "Sora", "Inter", "Segoe UI", sans-serif);
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  margin: 0.15rem 0 0.25rem;
+  font-size: var(--ui-text-xl, 18px);
+  font-weight: 650;
+  line-height: 1.25;
 }
 
 .tasks-header p {
-  margin: 10px 0 0;
+  margin: 0;
   max-width: 640px;
   color: var(--task-muted);
-  line-height: 1.55;
+  font-size: var(--ui-text-sm, 12.5px);
+  line-height: 1.5;
 }
 
 .tasks-scope {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--task-border);
-  border-radius: 14px;
-  background: var(--task-surface);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-md, 8px);
+  background: color-mix(in srgb, var(--color-text) 5%, var(--color-surface));
 }
 
 .tasks-scope button,
 .tasks-scope-select {
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 10px;
+  height: calc(var(--ui-control-h, 32px) - 6px);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-sm, 6px);
   background: transparent;
-  color: var(--task-muted);
+  color: var(--color-text-muted);
   font: inherit;
-  font-size: 0.88rem;
-  font-weight: 650;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color var(--ui-transition, 120ms ease), color var(--ui-transition, 120ms ease);
 }
 
 .tasks-scope-select {
-  padding-right: 8px;
+  padding-right: 6px;
 }
 
 .tasks-scope button:hover,
@@ -79,8 +78,10 @@
 
 .tasks-scope button.is-active,
 .tasks-scope-select.is-active {
-  background: var(--fill-primary, var(--task-accent));
-  color: var(--color-primary-contrast, #ffffff);
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--ui-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.06));
 }
 
 .tasks-scope-select option {
@@ -218,4 +219,45 @@
   margin: 0;
   color: var(--task-muted);
   font-size: 0.8rem;
+}
+
+/* Phones: the page's narrow margins; the switch takes the whole width, its
+   colleague picker the rest of the row. */
+@media (max-width: 768px) {
+  .tasks-view {
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem 1rem;
+  }
+
+  .tasks-header {
+    align-items: stretch;
+  }
+
+  .tasks-scope {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .tasks-scope button {
+    flex: 1;
+  }
+
+  .tasks-scope-select {
+    flex: 1.4;
+    min-width: 0;
+  }
+
+  .tasks-add-card {
+    padding: 10px 12px;
+  }
+
+  .tasks-column {
+    min-height: 0;
+    padding: 10px;
+    border-radius: var(--ui-radius-lg, 12px);
+  }
+
+  .tasks-empty {
+    padding: 10px 8px;
+  }
 }

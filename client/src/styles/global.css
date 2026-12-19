@@ -32,6 +32,21 @@
   --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
   --ui-shadow-pop: 0 12px 32px -12px rgba(15, 23, 42, 0.35), 0 2px 6px rgba(15, 23, 42, 0.06);
   --ui-transition: 120ms ease;
+
+  /* Some older stylesheets (Finance, Bezpečnost, Kvalita dat, Ostatní, the
+     profile, Týmový chat) name the muted text colour --color-muted, which no
+     palette sets: their secondary text came out at full strength. */
+  --color-muted: var(--color-text-muted);
+}
+
+/* Phones: a finger, not a mouse pointer. Every control built on the scale
+   grows a little (the status tabs were 26 px tall); layouts follow the
+   token, so nothing else needs to know. */
+@media (max-width: 768px) {
+  :root {
+    --ui-control-h: 36px;
+    --ui-control-h-sm: 32px;
+  }
 }
 
 /* The page behind the app is the palette's background: without it the
@@ -72,4 +87,10 @@ kbd,
 pre,
 samp {
   font-family: var(--font-mono);
+}
+
+/* ag-Grid's theme gives every table and its popups color-scheme: light, so
+   in dark mode their native scrollbars stayed bright white bars. */
+:root[data-theme='dark'] :is(.ag-root-wrapper, .ag-popup) {
+  color-scheme: dark;
 }

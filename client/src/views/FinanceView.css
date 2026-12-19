@@ -1046,9 +1046,31 @@ td > .finance-chip:first-child {
 }
 
 @media (max-width: 560px) {
-  .finance-metrics,
   .finance-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Two headline numbers a row: one a row filled the first screen. */
+  .finance-metrics {
+    gap: 8px;
+  }
+
+  .finance-metric {
+    padding: 12px 14px;
+    border-radius: 14px;
+  }
+
+  .finance-metric-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+  }
+
+  .finance-metric-value {
+    font-size: 1.25rem;
+  }
+
+  .finance-metric-note {
+    font-size: 0.78rem;
   }
 
   .finance-bar-row {

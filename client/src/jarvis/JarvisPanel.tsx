@@ -43,6 +43,8 @@ import { TASKS_CHANGED_EVENT } from '../tasks/tasksApi';
 import { PAUSE_OPTIONS, SPEED_OPTIONS, formatSpeed, loadVoiceSettings, saveVoiceSettings } from './voiceSettings';
 import type { VoiceSettings } from './voiceSettings';
 import { useJarvisFocus } from './jarvisFocus';
+import { useLauncherTuck } from './useLauncherTuck';
+import { useIsPhone } from '../usersGrid/hooks/usePhoneColumns';
 import type { JarvisFocus } from './jarvisFocus';
 import { isConversationEnd, isLowQualityMicrophone, unlockAudio } from './voice';
 import { buildTranscriptionHints } from './transcriptionHints';
@@ -1526,6 +1528,9 @@ export default function JarvisPanel({
   // An answer that finished while the panel was closed lights a dot on the
   // launcher until the panel is opened again.
   const [unseen, setUnseen] = useState(false);
+  // Phones: the launcher steps aside while the page scrolls down.
+  const isPhone = useIsPhone();
+  const launcherTucked = useLauncherTuck(isPhone && !visible, viewLabel);
   const openRef = useRef(visible);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -2282,6 +2287,7 @@ export default function JarvisPanel({
         'jarvis-launcher',
         `jarvis-launcher--${launcherPlacement}`,
         open ? 'jarvis-launcher--hidden' : '',
+        launcherTucked ? 'jarvis-launcher--tucked' : '',
         busy ? 'jarvis-launcher--busy' : '',
       ].filter(Boolean).join(' ')}
       onClick={onOpen}

@@ -446,6 +446,20 @@
     flex-direction: column;
   }
 
+  /* Two headline numbers a row: one a row filled the first screen. */
+  .dov-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .dov-tile {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .dov-tile-value {
+    font-size: 1.25rem;
+  }
+
   .dov-grid {
     grid-template-columns: minmax(0, 1fr);
   }

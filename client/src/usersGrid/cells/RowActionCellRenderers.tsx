@@ -1,5 +1,7 @@
 import React from "react";
 import type { ICellRendererParams } from "ag-grid-community";
+import { Archive, ArchiveRestore, Check, X } from "lucide-react";
+import { TAB_ICON } from "../../ui/icons";
 
 type ViewMode = "active" | "pending" | "archived";
 
@@ -38,16 +40,9 @@ export const ApproveRestoreCellRenderer: React.FC<ICellRendererParams<any, any, 
         onClick={() => ctx.onApprove?.(id)}
         className="inrow-approve-btn"
         title={`Schválit ${label}`}
+        aria-label={`Schválit ${label}`}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path
-            d="M20 6L9 17L4 12"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <Check size={16} strokeWidth={2.25} aria-hidden />
       </button>
     );
   }
@@ -59,25 +54,9 @@ export const ApproveRestoreCellRenderer: React.FC<ICellRendererParams<any, any, 
         onClick={() => ctx.onRestore?.(id)}
         className="inrow-approve-btn"
         title={`Obnovit ${label}`}
+        aria-label={`Obnovit ${label}`}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path
-            d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M21 3v5h-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          <path
-            d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M3 21v-5h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ArchiveRestore {...TAB_ICON} />
       </button>
     );
   }
@@ -107,16 +86,9 @@ export const DeleteArchiveCellRenderer: React.FC<ICellRendererParams<any, any, G
       onClick={() => ctx.onDelete?.(id)}
       className="inrow-delete-btn"
       title={title}
+      aria-label={title}
     >
-      <svg width="14" height="14" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path
-          d="M9 3L3 9M3 3L9 9"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <X {...TAB_ICON} />
     </button>
   );
 };
@@ -136,12 +108,9 @@ export const ArchiveCellRenderer: React.FC<ICellRendererParams<any, any, GridCon
       onClick={() => ctx.onArchive?.(id)}
       className="inrow-archive-btn"
       title={`Archivovat ${label}`}
+      aria-label={`Archivovat ${label}`}
     >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M21 8v13H3V8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M1 3h22v5H1z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M10 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
+      <Archive {...TAB_ICON} />
     </button>
   );
 };

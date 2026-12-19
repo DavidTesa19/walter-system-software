@@ -5,7 +5,8 @@ export const PHONE_QUERY = "(max-width: 768px)";
 
 // Columns that only hold a row button (approve/restore, archive, delete), in
 // the order they appear at the end of the row: the destructive one last.
-const ROW_BUTTON_ORDER = ["approve", "archive", "delete"];
+// "restore" is Budoucí funkce's (its archive), the subject tables' is "approve".
+const ROW_BUTTON_ORDER = ["approve", "restore", "archive", "delete"];
 const ROW_BUTTON_COLUMNS = new Set(ROW_BUTTON_ORDER);
 
 const colIdOf = (col: object) => (col as { colId?: string }).colId;

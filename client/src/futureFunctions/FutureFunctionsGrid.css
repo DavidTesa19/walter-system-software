@@ -7,6 +7,24 @@
   overflow: hidden;
 }
 
+/* The tabs' line is the floating buttons' line (top: 8px, like the main
+   content), so the page starts right at the top. */
+.page-container.future-functions-page {
+  padding-top: 0;
+}
+
+.ff-mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--ui-control-h, 32px);
+}
+
+/* The "+" of the phone's one-row header (below). */
+.ff-mode-bar__add {
+  display: none;
+}
+
 .future-functions-page .header-section {
   margin-bottom: 0;
 }
@@ -14,9 +32,51 @@
 .future-functions-summary {
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--ui-radius-lg, 12px);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--ui-shadow-xs);
+  text-align: left;
   background:
     radial-gradient(circle at top right, color-mix(in srgb, var(--color-primary, #2563eb) 12%, transparent) 0%, transparent 30%),
     linear-gradient(180deg, color-mix(in srgb, var(--color-surface-alt, #f8fafc) 94%, var(--color-surface, #ffffff)) 0%, var(--color-surface, #ffffff) 100%);
+}
+
+.ff-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ff-summary-label {
+  min-width: 90px;
+  font-size: var(--ui-text-md, 13.5px);
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.ff-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--color-surface-hover, var(--color-surface));
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: var(--ui-text-sm, 12.5px);
+  white-space: nowrap;
+}
+
+.ff-summary-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .future-functions-table-section {
@@ -85,24 +145,26 @@
   min-height: 0;
 }
 
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) {
+/* Only while the "no rows" message shows: ag-Grid keeps the class on the
+   hidden overlay, and the table went blank once rows came (UsersGrid.css). */
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) {
   flex: 0 0 auto;
   min-height: 170px;
 }
 
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-root,
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-root-wrapper,
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-root-wrapper-body {
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-root,
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-root-wrapper,
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-root-wrapper-body {
   flex: 0 0 auto;
   height: auto;
 }
 
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-layout-normal,
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-body,
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-overlay,
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-overlay-wrapper,
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-overlay-no-rows-wrapper,
-.ff-grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-overlay-loading-wrapper {
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-layout-normal,
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-body,
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-overlay,
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-overlay-wrapper,
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-overlay-no-rows-wrapper,
+.ff-grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-overlay-loading-wrapper {
   min-height: 0;
 }
 
@@ -143,46 +205,6 @@
   background-color: color-mix(in srgb, var(--color-primary, #2563eb) 7%, var(--color-surface, #ffffff)) !important;
 }
 
-.ff-detail-open-btn {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto;
-  padding: 0;
-  border: 1px solid var(--color-border, rgba(148, 163, 184, 0.35));
-  border-radius: 999px;
-  background: var(--color-surface-alt, #f8fafc);
-  color: var(--color-text, #0f172a);
-  cursor: pointer;
-  box-shadow: var(--color-shadow-sm, 0 4px 14px rgba(15, 23, 42, 0.08));
-  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.ff-detail-open-btn:hover {
-  background: color-mix(in srgb, var(--color-primary, #2563eb) 10%, var(--color-surface, #ffffff));
-  border-color: color-mix(in srgb, var(--color-primary, #2563eb) 32%, var(--color-border, rgba(148, 163, 184, 0.35)));
-  color: var(--color-primary, #2563eb);
-  transform: translateY(-1px);
-}
-
-.ff-detail-open-btn:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--color-primary, #2563eb) 18%, transparent),
-    var(--color-shadow-sm, 0 4px 14px rgba(15, 23, 42, 0.08));
-}
-
-.ff-detail-open-btn svg {
-  pointer-events: none;
-}
-
-[data-theme='dark'] .ff-detail-open-btn {
-  background: color-mix(in srgb, var(--color-surface-alt, #1f2937) 82%, var(--color-surface, #111827));
-  color: var(--color-text, #f8fafc);
-}
-
 @media (max-width: 900px) {
   .future-functions-page {
     padding-bottom: 1.25rem;
@@ -190,5 +212,50 @@
 
   .ff-grid-wrapper {
     border-radius: 1rem;
+  }
+}
+
+/* Phones: one row of Aktivní / Archiv and "+", then the open tab's counts in
+   one line that scrolls sideways. Two wrapped lines of chips and a second
+   header row took the first third of the screen before the table. */
+@media (max-width: 768px) {
+  .page-container.future-functions-page {
+    gap: 8px;
+    padding-top: 0.5rem;
+  }
+
+  .ff-mode-bar__add {
+    display: inline-flex;
+  }
+
+  .future-functions-page .header-section {
+    display: none;
+  }
+
+  .future-functions-summary {
+    padding: 6px 8px;
+  }
+
+  .ff-summary-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ff-summary-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ff-summary-row:not(.is-current) {
+    display: none;
+  }
+
+  .ff-summary-label {
+    min-width: 0;
+    flex: none;
+  }
+
+  .ff-summary-chip {
+    flex: none;
   }
 }

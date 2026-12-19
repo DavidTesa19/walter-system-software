@@ -450,7 +450,8 @@ const EntityCommissionCreateModal: React.FC<EntityCommissionCreateModalProps> = 
             <h2 className="ec-profile-title" id={titleId}>{title}</h2>
           </div>
           <div className="ec-profile-header-actions">
-            <ThemeToggleButton variant="icon" />
+            {/* Hidden on a phone, like the profile's: the switch is in the menu. */}
+            <span className="ec-profile-theme"><ThemeToggleButton variant="icon" /></span>
             <button type="button" className="ec-profile-close" onClick={onClose} aria-label="Zavřít">
               <svg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
                 <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />

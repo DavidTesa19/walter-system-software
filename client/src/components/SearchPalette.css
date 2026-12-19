@@ -47,6 +47,22 @@
   font-size: var(--ui-text-lg, 15px);
 }
 
+.search-palette__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.search-palette__close-icon {
+  display: none;
+}
+
 .search-palette kbd {
   display: inline-flex;
   align-items: center;
@@ -193,5 +209,20 @@
 
   .search-palette__hint {
     display: none;
+  }
+
+  .search-palette__close {
+    width: 36px;
+    height: 36px;
+    margin-right: -0.4rem;
+    border-radius: var(--ui-radius-md, 8px);
+  }
+
+  .search-palette__close kbd {
+    display: none;
+  }
+
+  .search-palette__close-icon {
+    display: block;
   }
 }

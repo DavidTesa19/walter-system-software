@@ -518,27 +518,33 @@
   margin-bottom: var(--walter-grid-scroll-spacer);
 }
 
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) {
+/* An empty table shrinks to its header and the "no rows" message. Only while
+   that message shows: ag-Grid keeps the ag-overlay-no-rows-wrapper class on
+   the overlay after hiding it (.ag-overlay.ag-hidden), so a table that was
+   ever empty (a filter, an empty tab, a phone's cards/table switch while
+   loading) kept these rules once rows came, and .ag-root collapsed to zero
+   width: a blank table. */
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) {
   flex: 0 0 auto;
   min-height: 170px;
 }
 
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-root,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-root-wrapper,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-root-wrapper-body {
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-root,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-root-wrapper,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-root-wrapper-body {
   flex: 0 0 auto;
   height: auto;
 }
 
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-layout-normal,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-body,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-body-viewport,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-center-cols-viewport,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-center-cols-container,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-overlay,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-overlay-wrapper,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-overlay-no-rows-wrapper,
-.grid-wrapper:has(.ag-overlay-no-rows-wrapper) .ag-overlay-loading-wrapper {
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-layout-normal,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-body,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-body-viewport,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-center-cols-viewport,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-center-cols-container,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-overlay,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-overlay-wrapper,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-overlay-no-rows-wrapper,
+.grid-wrapper:has(.ag-overlay:not(.ag-hidden) .ag-overlay-no-rows-wrapper) .ag-overlay-loading-wrapper {
   min-height: 0;
 }
 

@@ -1,47 +1,45 @@
+/* Hlášení chyb: the header like the other screens' (eyebrow, title, one
+   line), the state filter a segmented control like every other tab set. */
 .bugs-view {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 32px;
+  gap: 1rem;
+  padding: 0.5rem 1.5rem 1.5rem;
   min-height: 100%;
   box-sizing: border-box;
-  background:
-    radial-gradient(circle at top right, color-mix(in srgb, var(--bug-critical) 6%, transparent) 0, transparent 30%),
-    var(--color-background, #f8fafc);
+  background: var(--page-bg, var(--color-background, #f8fafc));
 }
 
 .bugs-header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
+  gap: 1rem;
   flex-wrap: wrap;
 }
 
 .bugs-eyebrow {
-  display: inline-block;
-  margin-bottom: 10px;
-  color: var(--color-accent, #0ea5e9);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-xs, 11.5px);
+  font-weight: 650;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .bugs-header h1 {
-  margin: 0;
-  font-size: clamp(1.8rem, calc(3vw / var(--app-zoom, 1)), 2.6rem);
-  line-height: 1.05;
-  font-family: var(--font-subheading, "Sora", "Inter", "Segoe UI", sans-serif);
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  margin: 0.15rem 0 0.25rem;
+  font-size: var(--ui-text-xl, 18px);
+  font-weight: 650;
+  line-height: 1.25;
 }
 
 .bugs-header p {
-  margin: 10px 0 0;
+  margin: 0;
   max-width: 640px;
   color: var(--bug-muted);
-  line-height: 1.55;
+  font-size: var(--ui-text-sm, 12.5px);
+  line-height: 1.5;
 }
 
 .bugs-toolbar {
@@ -49,32 +47,35 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .bugs-filter-tabs {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--bug-border);
-  border-radius: 14px;
-  background: var(--bug-surface);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-md, 8px);
+  background: color-mix(in srgb, var(--color-text) 5%, var(--color-surface));
 }
 
 .bugs-filter-tabs button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  border: 0;
-  border-radius: 10px;
+  gap: 6px;
+  height: calc(var(--ui-control-h, 32px) - 6px);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-sm, 6px);
   background: transparent;
-  color: var(--bug-muted);
+  color: var(--color-text-muted);
   font: inherit;
-  font-size: 0.84rem;
-  font-weight: 650;
+  font-size: var(--ui-text-sm, 12.5px);
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--ui-transition, 120ms ease), color var(--ui-transition, 120ms ease);
 }
 
 .bugs-filter-tabs button:hover {
@@ -82,8 +83,10 @@
 }
 
 .bugs-filter-tabs button.is-active {
-  background: var(--fill-primary, var(--bug-accent));
-  color: var(--color-primary-contrast, #ffffff);
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--ui-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.06));
 }
 
 .bugs-filter-count {
@@ -116,9 +119,9 @@
 }
 
 .bugs-empty {
-  padding: 40px 16px;
+  padding: 32px 16px;
   border: 1px dashed var(--bug-border);
-  border-radius: 16px;
+  border-radius: var(--ui-radius-lg, 12px);
   color: var(--bug-muted);
   text-align: center;
 }
@@ -265,4 +268,43 @@
 .bugs-ua {
   color: var(--bug-muted);
   font-size: 0.76rem;
+}
+
+/* Phones: narrow margins, the state filter scrolls sideways on one line,
+   the search takes a row of its own and the two pickers share the next. */
+@media (max-width: 768px) {
+  .bugs-view {
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem 1rem;
+  }
+
+  .bugs-filter-tabs {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .bugs-filter-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bugs-filter-tabs button {
+    flex: none;
+  }
+
+  .bugs-toolbar-right {
+    width: 100%;
+  }
+
+  .bugs-search {
+    flex: 1 1 100%;
+    width: auto;
+    min-width: 0;
+  }
+
+  .bugs-select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }

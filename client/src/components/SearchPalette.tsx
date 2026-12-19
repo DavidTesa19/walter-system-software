@@ -5,7 +5,7 @@
 // Enter jumps to the highlighted result.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CornerDownLeft, LayoutGrid, Search, UserRound } from 'lucide-react';
+import { CornerDownLeft, LayoutGrid, Search, UserRound, X } from 'lucide-react';
 import type { AppView } from '../types/appView';
 import type { GlobalSearchResult } from '../types/globalSearch';
 import { BUTTON_ICON, TAB_ICON } from '../ui/icons';
@@ -137,7 +137,11 @@ export default function SearchPalette({ open, onClose, screens, onSearch, onOpen
             autoComplete="off"
             spellCheck={false}
           />
-          <kbd>Esc</kbd>
+          {/* "Esc" on a computer; a phone has no Esc key, so there it is a ✕. */}
+          <button type="button" className="search-palette__close" onClick={onClose} title="Zavřít (Esc)" aria-label="Zavřít">
+            <kbd>Esc</kbd>
+            <X {...BUTTON_ICON} className="search-palette__close-icon" />
+          </button>
         </div>
 
         <div className="search-palette__results" role="listbox">

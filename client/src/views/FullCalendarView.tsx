@@ -739,6 +739,8 @@ const FullCalendarView: React.FC = () => {
         selectMirror={true}
         dayMaxEvents={true}
         weekNumbers={true}
+        // "Týd 49": the month view's default ("narrow") ran them together.
+        weekNumberFormat={{ week: 'short' }}
         nowIndicator={true}
         navLinks={true}
         eventStartEditable={true}

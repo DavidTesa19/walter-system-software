@@ -103,6 +103,11 @@ export const bugsApi = {
 export const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+/** Whether this browser can take a picture of the screen (phones, the
+ *  Android app's WebView and iPhone Safari cannot). */
+export const canCaptureScreen = (): boolean =>
+  typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+
 /**
  * A picture of the app as it is now. The browser asks which tab or screen to
  * share (Chrome offers this tab first); one frame is taken and sharing stops.

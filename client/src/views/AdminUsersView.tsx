@@ -34,11 +34,13 @@ const ROLE_OPTIONS: Array<{ value: UserRole; label: string; description: string 
   { value: 'viewer', label: 'Viewer', description: 'Pouze pro čtení, stejný přístup jako Salesman' },
 ];
 
+// The sections' names as the menu shows them (standard = Veřejné, projects =
+// Neveřejné); "Standard" and "Projekty" were their names before the rename.
 const ACCESS_SCOPE_OPTIONS: Array<{ value: AccessScope; label: string; description: string }> = [
-  { value: 'all', label: 'Vše', description: 'Veřejné, Neveřejné i Growth Club' },
-  { value: 'standard', label: 'Standard', description: 'Jen normální zakázky a subjekty' },
-  { value: 'projects', label: 'Projekty', description: 'Jen Projekty zakázky a subjekty' },
-  { value: 'growth', label: 'Growth Club', description: 'Jen Growth Club zakázky a subjekty' },
+  { value: 'all', label: 'Všechny sekce', description: 'Veřejné, Neveřejné i Growth Club' },
+  { value: 'standard', label: 'Veřejné', description: 'Jen zakázky a subjekty sekce Veřejné' },
+  { value: 'projects', label: 'Neveřejné', description: 'Jen zakázky a subjekty sekce Neveřejné' },
+  { value: 'growth', label: 'Growth Club', description: 'Jen zakázky a subjekty sekce Growth Club' },
 ];
 
 const formatDateTime = (value?: string | null): string => {
@@ -336,15 +338,15 @@ export default function AdminUsersView() {
         </div>
         <div className="admin-users-metric">
           <span className="admin-users-metric-value">{counts.all}</span>
-          <span className="admin-users-metric-label">Obojí</span>
+          <span className="admin-users-metric-label">Všechny sekce</span>
         </div>
         <div className="admin-users-metric">
           <span className="admin-users-metric-value">{counts.standard}</span>
-          <span className="admin-users-metric-label">Jen standard</span>
+          <span className="admin-users-metric-label">Jen Veřejné</span>
         </div>
         <div className="admin-users-metric">
           <span className="admin-users-metric-value">{counts.projects}</span>
-          <span className="admin-users-metric-label">Jen Projekty</span>
+          <span className="admin-users-metric-label">Jen Neveřejné</span>
         </div>
         <div className="admin-users-metric">
           <span className="admin-users-metric-value">{counts.growth}</span>
@@ -456,8 +458,6 @@ export default function AdminUsersView() {
                   <th>Role</th>
                   <th>Přístup</th>
                   <th>Notifikační e-mail</th>
-                  <th>Vytvořen</th>
-                  <th>Aktualizován</th>
                   <th>Akce</th>
                 </tr>
               </thead>
@@ -485,7 +485,7 @@ export default function AdminUsersView() {
                       key={managedUser.id}
                       onClick={() => markItemSeen(ADMIN_USERS_RECORD_SCOPE, managedUser.id, managedUser.updatedAt ?? managedUser.createdAt ?? null)}
                     >
-                      <td>
+                      <td className="admin-users-cell--identity">
                         <div className="admin-users-identity">
                           <ActivityIndicator
                             state={activityState}
@@ -494,8 +494,16 @@ export default function AdminUsersView() {
                           <strong>{managedUser.username}</strong>
                           {isCurrentUser && <span className="admin-users-self-badge">Vy</span>}
                         </div>
+                        {/* Under the name: two columns of their own made the
+                            table wider than a laptop screen. */}
+                        {(managedUser.createdAt || managedUser.updatedAt) && (
+                          <div className="admin-users-dates">
+                            {managedUser.createdAt && <span>Vytvořen {formatDateTime(managedUser.createdAt)}</span>}
+                            {managedUser.updatedAt && <span>Upraven {formatDateTime(managedUser.updatedAt)}</span>}
+                          </div>
+                        )}
                       </td>
-                      <td>
+                      <td className="admin-users-cell--role" data-label="Role">
                         <label className="admin-users-scope-field">
                           <select
                             value={draftRole}
@@ -511,7 +519,7 @@ export default function AdminUsersView() {
                           <span>{ROLE_OPTIONS.find((option) => option.value === draftRole)?.description}</span>
                         </label>
                       </td>
-                      <td>
+                      <td className="admin-users-cell--scope" data-label="Přístup">
                         <label className="admin-users-scope-field">
                           <select
                             value={draftScope}
@@ -527,7 +535,7 @@ export default function AdminUsersView() {
                           <span>{ACCESS_SCOPE_OPTIONS.find((option) => option.value === draftScope)?.description}</span>
                         </label>
                       </td>
-                      <td>
+                      <td className="admin-users-cell--email" data-label="Notifikační e-mail">
                         <label className="admin-users-scope-field">
                           <input
                             type="email"
@@ -540,9 +548,7 @@ export default function AdminUsersView() {
                           <span>Vyplněná adresa dostane e-mail po novém veřejném odeslání formuláře.</span>
                         </label>
                       </td>
-                      <td>{formatDateTime(managedUser.createdAt)}</td>
-                      <td>{formatDateTime(managedUser.updatedAt)}</td>
-                      <td>
+                      <td className="admin-users-cell--actions">
                         <div className="admin-users-actions-cell">
                           <button
                             type="button"
