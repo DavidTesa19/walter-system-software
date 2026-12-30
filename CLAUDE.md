@@ -104,12 +104,20 @@ browser's serif to a modern sans-serif. It must look right the first time.
   for fingers (tabs were 26 px tall). Size new controls with the token, not
   a fixed 32 px, and they follow.
 - **Page headers of the non-grid screens** (Analytika zakázek, Dokumenty,
-  Úkoly, Hlášení chyb, Správa uživatelů): an eyebrow (`--ui-text-xs`,
-  uppercase, muted), the title at `--ui-text-xl` / 650, one muted line;
+  Ostatní, Úkoly, Hlášení chyb, Správa uživatelů, Nápověda): an eyebrow
+  naming the menu group the screen is in (Analýza, Správa, Další;
+  `--ui-text-xs`, uppercase, muted), the title at `--ui-text-xl` / 650, one muted line;
   the root padded `0.5rem 1.5rem 1.5rem` (`0.5rem 0.75rem 1rem` on a phone)
   with `background: var(--page-bg, var(--color-background))`. Every set of
   tabs or filters is the segmented control, the calendar's view switch
   included; one filled button per toolbar.
+- **A screen's root is `flex: 1 0 auto`, never `min-height: 100%`** (or
+  `100vh`). It sits under the 30px strip `.main-content::before` keeps for
+  the floating buttons, so a full-height root was always 30px too tall and
+  an almost empty page scrolled (six screens, until 2026-12-29).
+- **Card grids use `minmax(0, 1fr)`, not a bare `1fr`**, on phones too: a
+  `1fr` column will not shrink below the table inside it, which pushed
+  Ostatní 37px past a phone's edge.
 - **Never `color-mix(…, white)` for a surface or a button.** It stays light
   in dark mode: Správa uživatelů had white buttons with white text until
   2026-12-18. Mix with `var(--color-surface)` or `transparent`.
@@ -337,6 +345,11 @@ Phones get the same app: no separate code and no app store. Below 768 px
   preset. **Reload after resizing**: the hidden pane fires no matchMedia
   `change` events, so `useIsPhone` keeps the old answer until a reload
   (CSS media queries do follow). Smooth scrolling does not run there either.
+  To measure every screen at once, open the app in 375 px wide iframes from
+  the preview page (set `walterApp.activeView`, append the iframe, compare
+  `.main-content`'s `scrollWidth` with its `clientWidth`). Vite can keep an
+  empty copy of a file rewritten while it runs (a blank page, "export
+  removed" in the console): `touch` the file.
 
 ## Verifying grid changes locally
 
@@ -445,7 +458,7 @@ screens the user may open (`VIEW_LABELS` filtered by `isViewAllowed`,
 accent-insensitive). Enter opens, Shift+Enter opens the profile. Anything
 can open it with `openSearch()` (event `walter:open-search`, App listens).
 
-## Help: the "?" panel and Ostatní › Nápověda
+## Help: the "?" panel and Další › Nápověda
 
 `client/src/help/helpContent.ts` holds every keyboard shortcut (`SHORTCUTS`)
 and a short Czech guide per screen (`HELP_TOPICS`, keyed by the views it
@@ -453,7 +466,8 @@ covers). The "?" key or the "?" button (FloatingTools) opens `HelpPanel` with
 the current screen's guide, Jarvis and the shortcuts; `HelpView` lists every
 guide the user's role and sections allow. **A new shortcut or screen goes into
 helpContent.ts too**, or the help silently goes out of date. A new view also
-needs its id in `navigationState.ts`, `VIEW_LABELS` (App.tsx), the sidebar
+needs its id in `navigationState.ts`, `VIEW_LABELS` (App.tsx),
+`SECTION_LABELS` (utils/analytics.ts, or Ostatní lists it by its raw id), the sidebar
 group's `views` and, if salesmen and viewers may open it,
 `SALESMAN_VIEWER_ALLOWED_VIEWS` (AuthContext).
 

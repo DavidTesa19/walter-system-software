@@ -66,7 +66,7 @@ export default function SafetyView() {
     <div className="safety-view">
       <div className="safety-header">
         <div>
-          <span className="safety-eyebrow">Administrace</span>
+          <span className="safety-eyebrow">Správa</span>
           <h1>Bezpečnost a zálohy</h1>
           <p>
             Každá změna v aplikaci se zapisuje — kdo, kdy a co přesně změnil. Odsud ji jde vrátit, obnovit smazané záznamy

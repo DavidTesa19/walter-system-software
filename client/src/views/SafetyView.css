@@ -12,7 +12,9 @@
   flex-direction: column;
   gap: 20px;
   padding: 32px;
-  min-height: 100%;
+  /* Fills what is left under the floating buttons' 30px strip; a 100% height
+     here was always that strip too tall and scrolled for nothing. */
+  flex: 1 0 auto;
   box-sizing: border-box;
   color: var(--color-text, #0f172a);
   font-family: var(--font-body, "Sora", "Inter", "Segoe UI", sans-serif);

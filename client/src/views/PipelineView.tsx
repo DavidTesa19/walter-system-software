@@ -148,7 +148,7 @@ export default function PipelineView({ onOpenRecord }: { onOpenRecord: (action: 
                 </div>
               </div>
               <StateBars rows={summary.byState} metric={metric} max={stateMax} />
-              <div className="pl-subhead">Mimo pipeline</div>
+              <div className="pl-subhead">Odložené a zrušené</div>
               <StateBars rows={summary.side} metric={metric} max={stateMax} muted />
             </section>
 

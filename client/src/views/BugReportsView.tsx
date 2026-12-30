@@ -107,9 +107,9 @@ const BugReportsView: React.FC = () => {
     <div className="bugs-view">
       <header className="bugs-header">
         <div>
-          <span className="bugs-eyebrow">Ostatní</span>
+          <span className="bugs-eyebrow">Další</span>
           <h1>Hlášení chyb</h1>
-          <p>Chyby nahlášené tlačítkem s broukem vpravo nahoře, se snímky, závažností a časem nahlášení.</p>
+          <p>Chyby nahlášené tlačítkem s vlaječkou vpravo nahoře, se snímky, závažností a časem nahlášení.</p>
         </div>
         <button type="button" className="bug-btn bug-btn--primary" onClick={() => setReporting(true)}>
           Nahlásit chybu

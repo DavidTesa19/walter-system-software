@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
+import { ChevronRight, RefreshCw } from 'lucide-react';
 import { API_BASE } from '../usersGrid/constants';
 import { SECTION_LABELS } from '../utils/analytics';
+import { TAB_ICON } from '../ui/icons';
 import './AnalyticsView.css';
 
 interface AnalyticsSummary {
@@ -15,6 +17,7 @@ interface AnalyticsSummary {
   userSectionVisits: Record<string, Record<string, number>>;
   sectionActiveTime: Record<string, number>;
   userSectionActiveTime: Record<string, Record<string, number>>;
+  /** Each person's sign-ins (the server sends only those). */
   userActivityLogs?: Record<string, { event_type: string; section?: string; created_at: string }[]>;
   formClicks: {
     fromLogin: number;
@@ -24,15 +27,29 @@ interface AnalyticsSummary {
 }
 
 function formatDuration(totalSeconds: number): string {
-  if (totalSeconds < 60) return `${totalSeconds}s`;
+  if (totalSeconds < 60) return `${totalSeconds} s`;
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
+  // Past an hour the seconds are noise, and a phone has no room for them.
+  if (hours > 0) return `${hours} h ${minutes} min`;
   const seconds = totalSeconds % 60;
-  if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
-  return `${minutes}m ${seconds}s`;
+  return seconds ? `${minutes} min ${seconds} s` : `${minutes} min`;
 }
 
-const AnalyticsView: React.FC = () => {
+const formatLogin = (value: string | null | undefined): string => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return 'Neznámý čas';
+  return date.toLocaleString('cs-CZ', { dateStyle: 'short', timeStyle: 'short' });
+};
+
+const loginTime = (value: string | null | undefined): number => {
+  const time = value ? new Date(value).getTime() : 0;
+  return Number.isNaN(time) ? 0 : time;
+};
+
+const sectionLabel = (key: string): string => SECTION_LABELS[key] || key;
+
+const AnalyticsView = () => {
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -77,329 +94,213 @@ const AnalyticsView: React.FC = () => {
     return () => clearInterval(interval);
   }, [fetchSummary]);
 
-  if (loading && !summary) {
-    return (
-      <div className="analytics-view">
-        <div className="analytics-loading">
-          <div className="analytics-spinner" />
-          <p>Načítání analytiky...</p>
-        </div>
-      </div>
-    );
-  }
+  const sectionKeys = summary
+    ? Object.keys(summary.sectionVisits).sort((a, b) => summary.sectionVisits[b] - summary.sectionVisits[a])
+    : [];
 
-  if (error && !summary) {
-    return (
-      <div className="analytics-view">
-        <div className="analytics-error">
-          <p>{error}</p>
-          <button onClick={fetchSummary} className="analytics-retry-btn">Zkusit znovu</button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!summary) return null;
-
-  const sectionKeys = Object.keys(summary.sectionVisits).sort(
-    (a, b) => summary.sectionVisits[b] - summary.sectionVisits[a]
-  );
-
-  const allUsersWithActivity = Array.from(
-    new Set([
-      ...Object.keys(summary.userSignIns),
-      ...Object.keys(summary.userActiveTime),
-      ...Object.keys(summary.userSectionVisits),
-    ])
-  ).sort();
+  const allUsersWithActivity = summary
+    ? Array.from(
+        new Set([
+          ...Object.keys(summary.userSignIns),
+          ...Object.keys(summary.userActiveTime),
+          ...Object.keys(summary.userSectionVisits),
+        ])
+      ).sort()
+    : [];
 
   return (
-    <div className="analytics-view">
-      <div className="analytics-header">
-        <h2 className="analytics-title">Ostatní</h2>
-        <button onClick={fetchSummary} className="analytics-refresh-btn" title="Obnovit data">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="23 4 23 10 17 10" />
-            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-          </svg>
+    <div className="an-view">
+      <header className="an-header">
+        <div>
+          <span className="an-eyebrow">Analýza</span>
+          <h1>Ostatní</h1>
+          <p className="an-muted">Jak se aplikace používá: přihlášení, čas a navštívené obrazovky.</p>
+        </div>
+        <button type="button" className="an-button" onClick={() => void fetchSummary()} disabled={loading}>
+          <RefreshCw {...TAB_ICON} /> Obnovit
         </button>
-      </div>
+      </header>
 
-      {/* Summary Cards */}
-      <div className="analytics-cards">
-        <div className="analytics-card">
-          <div className="card-icon login-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-              <polyline points="10 17 15 12 10 7" />
-              <line x1="15" y1="12" x2="3" y2="12" />
-            </svg>
-          </div>
-          <div className="card-content">
-            <span className="card-value">{summary.loginPageViews}</span>
-            <span className="card-label">Zobrazení přihlášení</span>
-          </div>
-        </div>
+      {error && <div className="an-warning" role="alert">{error}. Zkuste to znovu tlačítkem Obnovit.</div>}
+      {!summary && loading && <p className="an-muted">Načítám…</p>}
 
-        <div className="analytics-card">
-          <div className="card-icon success-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="9 11 12 14 22 4" />
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-            </svg>
-          </div>
-          <div className="card-content">
-            <span className="card-value">{summary.successfulLogins}</span>
-            <span className="card-label">Úspěšná přihlášení</span>
-          </div>
-        </div>
+      {summary && (
+        <>
+          <section className="an-tiles" aria-label="Souhrn">
+            <div className="an-tile">
+              <span className="an-tile-label">Zobrazení přihlášení</span>
+              <strong className="an-tile-value">{summary.loginPageViews}</strong>
+            </div>
+            <div className="an-tile">
+              <span className="an-tile-label">Pokusy o přihlášení</span>
+              <strong className="an-tile-value">{summary.totalLoginAttempts}</strong>
+            </div>
+            <div className="an-tile">
+              <span className="an-tile-label">Úspěšná přihlášení</span>
+              <strong className="an-tile-value">{summary.successfulLogins}</strong>
+            </div>
+            <div className="an-tile">
+              <span className="an-tile-label">Neúspěšné pokusy</span>
+              <strong className="an-tile-value">{summary.failedLogins}</strong>
+            </div>
+            <div className="an-tile">
+              <span className="an-tile-label">Celkový aktivní čas</span>
+              <strong className="an-tile-value">{formatDuration(summary.totalActiveSeconds)}</strong>
+            </div>
+            <div className="an-tile">
+              <span className="an-tile-label">Kliknutí na formulář</span>
+              <strong className="an-tile-value">{summary.formClicks.total}</strong>
+            </div>
+          </section>
 
-        <div className="analytics-card">
-          <div className="card-icon failure-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="15" y1="9" x2="9" y2="15" />
-              <line x1="9" y1="9" x2="15" y2="15" />
-            </svg>
-          </div>
-          <div className="card-content">
-            <span className="card-value">{summary.failedLogins}</span>
-            <span className="card-label">Neúspěšné pokusy</span>
-          </div>
-        </div>
+          <div className="an-grid">
+            <section className="an-card">
+              <h2>Navštívené obrazovky</h2>
+              {sectionKeys.length === 0 ? (
+                <p className="an-muted">Zatím žádná data</p>
+              ) : (
+                <table className="an-table">
+                  <thead>
+                    <tr>
+                      <th>Obrazovka</th>
+                      <th className="an-num">Návštěvy</th>
+                      <th className="an-num">Čas</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sectionKeys.map((key) => (
+                      <tr key={key}>
+                        <td>{sectionLabel(key)}</td>
+                        <td className="an-num">{summary.sectionVisits[key]}</td>
+                        <td className="an-num">{summary.sectionActiveTime[key] ? formatDuration(summary.sectionActiveTime[key]) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
 
-        <div className="analytics-card">
-          <div className="card-icon time-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-          </div>
-          <div className="card-content">
-            <span className="card-value">{formatDuration(summary.totalActiveSeconds)}</span>
-            <span className="card-label">Celkový aktivní čas</span>
-          </div>
-        </div>
+            <div className="an-stack">
+              <section className="an-card">
+                <h2>Poměr přihlášení</h2>
+                <div className="an-ratio" aria-hidden="true">
+                  {summary.successfulLogins > 0 && (
+                    <span
+                      className="an-ratio-ok"
+                      style={{ width: `${(summary.successfulLogins / summary.totalLoginAttempts) * 100}%` }}
+                    />
+                  )}
+                  {summary.failedLogins > 0 && (
+                    <span
+                      className="an-ratio-failed"
+                      style={{ width: `${(summary.failedLogins / summary.totalLoginAttempts) * 100}%` }}
+                    />
+                  )}
+                </div>
+                <div className="an-legend">
+                  <span><i className="an-ratio-ok" /> Úspěšné: {summary.successfulLogins}</span>
+                  <span><i className="an-ratio-failed" /> Neúspěšné: {summary.failedLogins}</span>
+                </div>
+              </section>
 
-        <div className="analytics-card">
-          <div className="card-icon form-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-            </svg>
+              <section className="an-card">
+                <h2>Kliknutí na formulář</h2>
+                <table className="an-table">
+                  <thead>
+                    <tr>
+                      <th>Odkud</th>
+                      <th className="an-num">Kliknutí</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Z přihlašovací stránky</td>
+                      <td className="an-num">{summary.formClicks.fromLogin}</td>
+                    </tr>
+                    <tr>
+                      <td>Z menu aplikace</td>
+                      <td className="an-num">{summary.formClicks.fromApp}</td>
+                    </tr>
+                    <tr className="an-total">
+                      <td>Celkem</td>
+                      <td className="an-num">{summary.formClicks.total}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </section>
+            </div>
           </div>
-          <div className="card-content">
-            <span className="card-value">{summary.formClicks.total}</span>
-            <span className="card-label">Kliknutí na formulář</span>
-          </div>
-        </div>
 
-        <div className="analytics-card">
-          <div className="card-icon attempts-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-          </div>
-          <div className="card-content">
-            <span className="card-value">{summary.totalLoginAttempts}</span>
-            <span className="card-label">Celkem pokusů o přihlášení</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Two-column layout */}
-      <div className="analytics-grid">
-        {/* Section Visits */}
-        <div className="analytics-panel">
-          <h3 className="panel-title">Návštěvy sekcí</h3>
-          {sectionKeys.length === 0 ? (
-            <p className="panel-empty">Zatím žádná data</p>
-          ) : (
-            <div className="analytics-table-wrap">
-              <table className="analytics-table">
+          <section className="an-card">
+            <h2>Aktivita uživatelů</h2>
+            {allUsersWithActivity.length === 0 ? (
+              <p className="an-muted">Zatím žádná data</p>
+            ) : (
+              <table className="an-table">
                 <thead>
                   <tr>
-                    <th>Sekce</th>
-                    <th>Návštěvy</th>
-                    <th>Čas</th>
+                    <th>Uživatel</th>
+                    <th className="an-num an-wide">Přihlášení</th>
+                    <th className="an-num">Aktivní čas</th>
+                    <th className="an-num">Návštěvy</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sectionKeys.map(key => (
-                    <tr key={key}>
-                      <td>{SECTION_LABELS[key] || key}</td>
-                      <td className="num-cell">{summary.sectionVisits[key]}</td>
-                      <td className="num-cell">{summary.sectionActiveTime[key] ? formatDuration(summary.sectionActiveTime[key]) : '—'}</td>
-                    </tr>
-                  ))}
+                  {allUsersWithActivity.map((username) => {
+                    const sectionEntries = Object.entries(summary.userSectionVisits[username] || {}).sort((a, b) => b[1] - a[1]);
+                    const logins = [...(summary.userActivityLogs?.[username] ?? [])].sort(
+                      (a, b) => loginTime(b.created_at) - loginTime(a.created_at)
+                    );
+                    const isExpanded = expandedUser === username;
+
+                    return (
+                      <Fragment key={username}>
+                        {/* The row takes a click anywhere; the name is a real
+                            button, so the keyboard reaches it too (its click
+                            bubbles up to the row). */}
+                        <tr className="an-user" onClick={() => setExpandedUser(isExpanded ? null : username)}>
+                          <td>
+                            <button type="button" className="an-user-toggle" aria-expanded={isExpanded}>
+                              <ChevronRight {...TAB_ICON} /> {username}
+                            </button>
+                          </td>
+                          <td className="an-num an-wide">{summary.userSignIns[username] || 0}</td>
+                          <td className="an-num">{formatDuration(summary.userActiveTime[username] || 0)}</td>
+                          <td className="an-num">{sectionEntries.reduce((sum, [, visits]) => sum + visits, 0)}</td>
+                        </tr>
+                        {isExpanded && sectionEntries.map(([section, count]) => (
+                          <tr key={`${username}-${section}`} className="an-user-section">
+                            <td>{sectionLabel(section)}</td>
+                            <td className="an-wide" />
+                            <td className="an-num">
+                              {summary.userSectionActiveTime[username]?.[section]
+                                ? formatDuration(summary.userSectionActiveTime[username][section])
+                                : '—'}
+                            </td>
+                            <td className="an-num">{count}</td>
+                          </tr>
+                        ))}
+                        {isExpanded && logins.length > 0 && (
+                          <tr>
+                            <td colSpan={4}>
+                              <div className="an-logins">
+                                <h3>Přihlášení do aplikace ({logins.length})</h3>
+                                <ul>
+                                  {logins.map((login, index) => <li key={index}>{formatLogin(login.created_at)}</li>)}
+                                </ul>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
-            </div>
-          )}
-        </div>
-
-        {/* Form Link Clicks Breakdown */}
-        <div className="analytics-panel">
-          <h3 className="panel-title">Kliknutí na formulář</h3>
-          <div className="analytics-table-wrap">
-            <table className="analytics-table">
-              <thead>
-                <tr>
-                  <th>Zdroj</th>
-                  <th>Kliknutí</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Z přihlašovací stránky</td>
-                  <td className="num-cell">{summary.formClicks.fromLogin}</td>
-                </tr>
-                <tr>
-                  <td>Z aplikace (sidebar)</td>
-                  <td className="num-cell">{summary.formClicks.fromApp}</td>
-                </tr>
-                <tr className="total-row">
-                  <td><strong>Celkem</strong></td>
-                  <td className="num-cell"><strong>{summary.formClicks.total}</strong></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          {/* Login ratio */}
-          <h3 className="panel-title" style={{ marginTop: '24px' }}>Poměr přihlášení</h3>
-          <div className="login-ratio-bar">
-            {summary.totalLoginAttempts > 0 && (
-              <>
-                <div
-                  className="ratio-success"
-                  style={{ width: `${(summary.successfulLogins / summary.totalLoginAttempts) * 100}%` }}
-                  title={`Úspěšné: ${summary.successfulLogins}`}
-                />
-                <div
-                  className="ratio-failure"
-                  style={{ width: `${(summary.failedLogins / summary.totalLoginAttempts) * 100}%` }}
-                  title={`Neúspěšné: ${summary.failedLogins}`}
-                />
-              </>
             )}
-          </div>
-          <div className="ratio-labels">
-            <span className="ratio-label success">
-              <span className="ratio-dot success" />
-              Úspěšné: {summary.successfulLogins}
-            </span>
-            <span className="ratio-label failure">
-              <span className="ratio-dot failure" />
-              Neúspěšné: {summary.failedLogins}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Per-User Breakdown */}
-      <div className="analytics-panel full-width">
-        <h3 className="panel-title">Aktivita uživatelů</h3>
-        {allUsersWithActivity.length === 0 ? (
-          <p className="panel-empty">Zatím žádná data</p>
-        ) : (
-          <div className="analytics-table-wrap">
-            <table className="analytics-table">
-              <thead>
-                <tr>
-                  <th>Uživatel</th>
-                  <th>Přihlášení</th>
-                  <th>Aktivní čas</th>
-                  <th>Sekce (návštěvy / čas)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {allUsersWithActivity.map(username => {
-                  const userSections = summary.userSectionVisits[username] || {};
-                  const sectionEntries = Object.entries(userSections).sort((a, b) => b[1] - a[1]);
-                  const isExpanded = expandedUser === username;
-
-                  return (
-                    <React.Fragment key={username}>
-                      <tr
-                        className="user-row clickable"
-                        onClick={() => setExpandedUser(isExpanded ? null : username)}
-                      >
-                        <td>
-                          <span className="user-expand-icon">{isExpanded ? '▼' : '▶'}</span>
-                          {username}
-                        </td>
-                        <td className="num-cell">{summary.userSignIns[username] || 0}</td>
-                        <td className="num-cell">{formatDuration(summary.userActiveTime[username] || 0)}</td>
-                        <td className="num-cell">{sectionEntries.reduce((s, [, v]) => s + v, 0)} návštěv</td>
-                      </tr>
-                      {isExpanded && (
-                        <>
-                          {sectionEntries.length > 0 && sectionEntries.map(([section, count]) => (
-                            <tr key={`${username}-${section}`} className="user-section-row">
-                              <td className="indent-cell">{SECTION_LABELS[section] || section}</td>
-                              <td />
-                              <td className="num-cell">
-                                {(summary.userSectionActiveTime[username]?.[section])
-                                  ? formatDuration(summary.userSectionActiveTime[username][section])
-                                  : '—'}
-                              </td>
-                              <td className="num-cell">{count}</td>
-                            </tr>
-                          ))}
-                          
-                          {/* Chronological Logs */}
-                          {summary.userActivityLogs && summary.userActivityLogs[username] && summary.userActivityLogs[username].length > 0 && (
-                            <tr className="user-logs-row">
-                              <td colSpan={4} className="user-logs-cell" style={{ padding: '0 0 16px 32px' }}>
-                                <div className="user-logs-container" style={{ margin: '12px 16px 0 0', border: '1px solid var(--border-color)', borderRadius: '6px', overflow: 'hidden' }}>
-                                  <h4 style={{ margin: '0', padding: '10px 16px', background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border-color)', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Log přihlášení</h4>
-                                  <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
-                                      <thead>
-                                        <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left', backgroundColor: 'var(--bg-primary)' }}>
-                                          <th style={{ padding: '8px 16px', fontWeight: 500 }}>Čas</th>
-                                          <th style={{ padding: '8px 16px', fontWeight: 500 }}>Akce</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        {[...summary.userActivityLogs[username]]
-                                          .sort((a, b) => {
-                                            const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
-                                            const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
-                                            return (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);
-                                          })
-                                          .map((log, idx) => {
-                                            const isValidDate = log.created_at && !isNaN(new Date(log.created_at).getTime());
-                                            return (
-                                              <tr key={idx} style={{ borderBottom: '1px solid var(--bg-secondary)' }}>
-                                                <td style={{ padding: '6px 16px', color: 'var(--text-secondary)', whiteSpace: 'nowrap', width: '200px' }}>
-                                                  {isValidDate ? new Date(log.created_at).toLocaleString('cs-CZ', { dateStyle: 'short', timeStyle: 'medium' }) : 'Neznámý čas'}
-                                                </td>
-                                                <td style={{ padding: '6px 16px' }}>
-                                                  <span style={{ color: 'var(--status-accepted-text)', backgroundColor: 'var(--status-accepted-bg)', padding: '2px 8px', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 500 }}>Přihlášení do aplikace</span>
-                                                </td>
-                                              </tr>
-                                            );
-                                          })}
-                                      </tbody>
-                                    </table>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+          </section>
+        </>
+      )}
     </div>
   );
 };

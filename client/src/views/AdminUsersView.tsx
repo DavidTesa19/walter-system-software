@@ -317,7 +317,7 @@ export default function AdminUsersView() {
     <div className="admin-users-view">
       <div className="admin-users-header">
         <div>
-          <span className="admin-users-eyebrow">Admin</span>
+          <span className="admin-users-eyebrow">Správa</span>
           <h1>Správa uživatelů</h1>
           <p>Nastavte roli uživatele a určete, jestli vidí Veřejné, Neveřejné, Growth Club, nebo vše.</p>
         </div>

@@ -1,4 +1,4 @@
-// Ostatní › Nápověda: every keyboard shortcut and a guide to each screen the
+// Další › Nápověda: every keyboard shortcut and a guide to each screen the
 // user can open (their role and sections decide which), with a filter.
 
 import { useMemo, useState } from 'react';
@@ -30,6 +30,7 @@ export default function HelpView() {
   return (
     <div className="help-page">
       <header className="help-page-header">
+        <span className="help-eyebrow">Další</span>
         <h1>Nápověda</h1>
         <p>
           Nápovědu k obrazovce, na které právě jste, otevřete odkudkoli klávesou <kbd>?</kbd> nebo tlačítkem
