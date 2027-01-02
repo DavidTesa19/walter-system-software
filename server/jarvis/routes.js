@@ -55,6 +55,7 @@ import { recordAiUsage, recordJarvisFeedback, recordJarvisTurn } from '../financ
 import { ProposalError, applyProposal, describeProposal } from './proposals.js';
 import { CalendarError, calendarOutcomes, cardState, decideCalendarCard } from './calendarActions.js';
 import { computeAttention, createAttentionCache } from './attention.js';
+import { canRecordPalette, lookOutcomes, lookState, readUi, uiContextLines } from './look.js';
 import { exportSheets, loadRows } from './tools.js';
 import { DocumentError, renderDocument } from './documentMaker.js';
 
@@ -168,7 +169,7 @@ const cleanContextText = (value, max = 160) => String(value ?? '').replace(/[<>]
 
 // What the app tells Jarvis at the start of every user message. It changes
 // every turn, so it lives here rather than in the cached system prompt.
-export function buildContextBlock(user, context, attachmentNames = [], proposalLines = [], memoryLines = []) {
+export function buildContextBlock(user, context, attachmentNames = [], proposalLines = [], memoryLines = [], lookLines = []) {
   const now = new Date().toLocaleString('cs-CZ', {
     timeZone: 'Europe/Prague',
     weekday: 'long',
@@ -184,6 +185,7 @@ export function buildContextBlock(user, context, attachmentNames = [], proposalL
     `Uživatel: ${cleanContextText(user.username, 60)} (id ${user.id}, role ${cleanContextText(user.role, 20)}; přístup: ${sections})`,
   ];
   if (context?.view) lines.push(`Obrazovka: ${cleanContextText(context.view)}`);
+  for (const line of lookLines) lines.push(cleanContextText(line, 700));
   if (context?.voice === true) lines.push('Režim: hlasový (uživatel otázku řekl nahlas a odpověď mu bude přečtena)');
   if (context?.teamChat === true) {
     lines.push('Režim: týmový chat. Odpověď uvidí celý tým v místnosti, proto odpovídáš jen z Veřejné sekce (kterou vidí každý) a jen čtením, bez návrhů, karet a souborů. Data z Neveřejné sekce ani Growth Clubu do odpovědi nedávej, i když by je uživatel v aplikaci otevřít mohl; řekni, že v místnosti na ně nedosáhneš a ať se zeptá ve svém panelu Jarvise.');
@@ -681,6 +683,63 @@ export function registerJarvisRoutes(app, { authenticateToken, pool, dataDir, po
     }
   });
 
+  // A click on a look card. An element change is undone here, through the
+  // app's API. A palette is saved (or its saving undone) by the browser as the
+  // user, since the AI agent may not write palettes; this only records what
+  // became of it, so the card and Jarvis's next answer know.
+  app.post('/api/jarvis/conversations/:id/looks/:cardId', authenticateToken, async (req, res) => {
+    const userId = Number(req.user.id);
+    const action = req.body?.action;
+    if (!['undo', 'saved', 'discarded', 'undone'].includes(action)) return res.status(400).json({ error: 'Neznámá akce.' });
+    if (!UUID_PATTERN.test(req.params.id)) return res.status(404).json({ error: 'Konverzace nenalezena.' });
+    if (running.has(req.params.id)) return res.status(409).json({ error: 'Počkejte, až Jarvis dokončí odpověď.' });
+    try {
+      const conversation = await store.get(req.params.id, userId);
+      if (!conversation) return res.status(404).json({ error: 'Konverzace nenalezena.' });
+      const transcript = conversation.transcript ?? [];
+      const card = transcript.find((item) => item.type === 'look' && item.card?.id === req.params.cardId)?.card;
+      if (!card) return res.status(404).json({ error: 'Karta nenalezena.' });
+      const state = lookState(card.id, transcript);
+      const outcome = { status: action };
+      if (card.kind === 'palette') {
+        if (!canRecordPalette(action, state)) return res.status(409).json({ error: 'Tohle tlačítko už u této karty neplatí.' });
+        const paletteId = Number(req.body?.paletteId);
+        if (action === 'saved') {
+          if (Number.isInteger(paletteId) && paletteId > 0) outcome.paletteId = paletteId;
+          // What the user had before, for "Vrátit zpět".
+          const previousId = Number(req.body?.previous?.activeId);
+          outcome.previous = {
+            theme: req.body?.previous?.theme === 'dark' ? 'dark' : 'light',
+            activeId: Number.isInteger(previousId) && previousId > 0 ? previousId : null,
+          };
+        }
+      } else {
+        // A failed undo may be tried again once the newer change is undone.
+        if (action !== 'undo' || state === 'undone') return res.status(409).json({ error: 'Tohle tlačítko už u této karty neplatí.' });
+        const api = createApiClient({
+          baseUrl,
+          token: signAgentToken(req.user),
+          changesetId: `jarvis-${conversation.id.slice(0, 8)}-${card.id.slice(0, 8)}-undo`,
+          note: `Jarvis, vzhled (vráceno uživatelem): ${truncate(card.title, 120)}`,
+        });
+        try {
+          await api.request('POST', '/api/ui-styles/restore', { before: card.before, after: card.after });
+          outcome.status = 'undone';
+        } catch (error) {
+          outcome.status = error?.status === 409 ? 'changed' : 'failed';
+          outcome.error = error?.status === 409 ? error.message : 'Úpravu se nepodařilo vrátit.';
+          if (error?.status !== 409) console.error('Jarvis: undoing an element change failed:', error?.message ?? error);
+        }
+      }
+      const item = { type: 'look_status', id: card.id, ...outcome, at: new Date().toISOString() };
+      await store.append(conversation.id, userId, { messages: [], transcript: [item], usage: zeroUsage() });
+      res.json(item);
+    } catch (error) {
+      console.error('Jarvis: recording a look decision failed:', error);
+      res.status(500).json({ error: 'Rozhodnutí se nepodařilo uložit.' });
+    }
+  });
+
   // 👍/👎 on one answer (`turn`: the question's position in the conversation,
   // from 0). Kept twice: as a transcript item, so the panel shows the choice
   // again, and in the usage log (Finance › Jarvis) with the question, the
@@ -820,6 +879,8 @@ export function registerJarvisRoutes(app, { authenticateToken, pool, dataDir, po
     if (!withinHourlyLimit(userId)) {
       return res.status(429).json({ error: `Limit ${HOURLY_LIMIT} zpráv za hodinu je vyčerpaný. Zkuste to později.` });
     }
+    // The colours and elements on the user's screen, for the look tools.
+    const ui = readUi(req.body?.ui);
     const attachments = attachmentIds.length ? pendingAttachments.take(userId, attachmentIds) : [];
     if (!attachments) return res.status(400).json({ error: 'Přílohu se nepodařilo najít – nahrajte ji prosím znovu.' });
     // A message of attachments alone still needs a question.
@@ -882,8 +943,10 @@ export function registerJarvisRoutes(app, { authenticateToken, pool, dataDir, po
                 ...proposalOutcomes(conversation?.transcript),
                 ...calendarOutcomes(conversation?.transcript),
                 ...emailOutcomes(conversation?.transcript),
+                ...lookOutcomes(conversation?.transcript),
               ],
-              memoryContextLines(memories, { enabled: memoryEnabled })
+              memoryContextLines(memories, { enabled: memoryEnabled }),
+              uiContextLines(ui)
             ),
           },
           ...attachments.map(attachmentBlock),
@@ -899,6 +962,8 @@ export function registerJarvisRoutes(app, { authenticateToken, pool, dataDir, po
             at: new Date().toISOString(),
             ...(req.body?.context?.voice === true ? { voice: true } : {}),
             ...(attachments.length ? { attachments: attachments.map((attachment) => ({ name: attachment.name, kind: attachment.kind })) } : {}),
+            // What the user pointed at, shown with the question.
+            ...(ui.picked ? { picked: ui.picked.label } : {}),
           },
         ],
         usage: zeroUsage(),
@@ -921,6 +986,14 @@ export function registerJarvisRoutes(app, { authenticateToken, pool, dataDir, po
         onUsage: (entry) => turnLog.ocr.push(entry),
         conversationId,
         memoryDisabled: !memoryEnabled,
+        ui,
+        // A palette to try on, or a change already made to single elements.
+        emitLook: (card) => {
+          pendingActions.push({ type: 'look', card });
+          emit('look', card);
+        },
+        // Light / dark is the browser's own setting; it switches at once.
+        emitTheme: (mode) => emit('theme', { mode }),
         // A note saved to or dropped from the user's memory: a small card.
         emitMemory: (memory) => {
           pendingActions.push({ type: 'memory', memory });
@@ -1071,6 +1144,9 @@ export function registerJarvisRoutes(app, { authenticateToken, pool, dataDir, po
       emitCalendar: noop,
       emitDocument: noop,
       emitMemory: noop,
+      emitLook: noop,
+      emitTheme: noop,
+      ui: readUi(null),
       memoryDisabled: true,
     };
     let answer = '';

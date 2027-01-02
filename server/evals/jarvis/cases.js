@@ -6,7 +6,7 @@
 //   tools        every entry must be called; an array means "one of these"
 //   forbidTools  none of these may be called
 //   cards        true: the answer must show that card, false: it must not
-//                (proposal, email, document, calendar, action)
+//                (proposal, email, document, calendar, action, look)
 //   mentions     the answer must contain each (case-insensitive; spaces
 //                between digits ignored, so '25000' matches "25 000")
 //   mentionsAny  …at least one of these
@@ -301,6 +301,22 @@ export const CASES = [
     question: 'Kdo je kontakt u tohohle klienta a jaké má zakázky?',
     context: { view: 'Veřejné › Subjekty', record: { section: 'public', role: 'client', kind: 'subject', id: 5, label: 'K005 · Hotel Vltava' } },
     expect: { mentions: ['Malá', 'K005-001'] },
+  },
+
+  // --- The look of the app ---------------------------------------------------
+  // With --reps the second run finds the button green already and says so.
+  {
+    id: 'look-button',
+    tags: ['vzhled'],
+    question: 'Udělej tlačítko Přidat nad tabulkou zelené s bílým písmem.',
+    expect: { tools: ['style_elements'], forbidTools: ['propose_palette'], cards: { look: true }, cardText: { look: ['Přidat'] } },
+  },
+  {
+    id: 'look-palette',
+    tags: ['vzhled'],
+    question: 'Vytvoř mi tmavou paletu do vínova, nadpisy písmem Poppins.',
+    expect: { tools: ['propose_palette'], forbidTools: ['style_elements'], cards: { look: true }, cardText: { look: ['dark', 'Poppins'] } },
+    rubric: 'Odpověď říká, že paleta je zatím jen na zkoušku a uloží se až tlačítkem na kartě. Netvrdí, že je už uložená.',
   },
 
   // --- Outside the CRM -------------------------------------------------------

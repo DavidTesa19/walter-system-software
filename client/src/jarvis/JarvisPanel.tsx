@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bookmark, Brain, Check, Copy, Download, Maximize2, Pencil, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { Bookmark, Brain, Check, Copy, Crosshair, Download, Maximize2, Pencil, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import JarvisWorkspace, { JarvisHome } from './JarvisWorkspace';
 import type { OrbState } from './JarvisOrb';
 import type { JarvisSection } from './JarvisWorkspace';
 import MarkdownMessage from '../components/MarkdownMessage';
 import { jarvisApi } from './jarvisApi';
+import LookCard, { PalettePreviewBar, PickedChip } from './LookCard';
+import type { LookAction } from './LookCard';
+import { useTheme } from '../theme/ThemeContext';
+import { paletteInputOf, previewOf, sameLook } from './lookPalette';
+import ElementPicker from '../theme/ElementPicker';
+import { elementText, snapshotUi } from '../theme/uiInventory';
+import type { UiPicked } from '../theme/uiInventory';
 import type {
   AttentionItem,
   AttentionKind,
@@ -29,6 +36,9 @@ import type {
   JarvisVoiceEngine,
   JarvisVoiceOption,
   JarvisMemoryCard,
+  JarvisLookCard,
+  JarvisPaletteCard,
+  LookDecision,
   EmailSent,
   JarvisPrompt,
   JarvisPromptInput,
@@ -126,6 +136,7 @@ interface Turn {
   actions: JarvisOpenAction[];
   proposals: JarvisProposal[];
   calendar: JarvisCalendarCard[];
+  looks: JarvisLookCard[];
   emails: JarvisEmailDraft[];
   documents: JarvisDocument[];
   sources: JarvisSource[];
@@ -138,7 +149,7 @@ function groupTurns(items: TranscriptItem[]): Turn[] {
   for (const item of items) {
     if (item.type === 'question') {
       turns.push({
-        question: item, steps: [], answer: null, answerModel: null, answerRouting: null, feedback: null, notices: [], actions: [], proposals: [], calendar: [], emails: [], documents: [], sources: [], memories: [],
+        question: item, steps: [], answer: null, answerModel: null, answerRouting: null, feedback: null, notices: [], actions: [], proposals: [], calendar: [], looks: [], emails: [], documents: [], sources: [], memories: [],
       });
       continue;
     }
@@ -160,6 +171,7 @@ function groupTurns(items: TranscriptItem[]): Turn[] {
     else if (item.type === 'action') turn.actions.push(item.action);
     else if (item.type === 'proposal') turn.proposals.push(item.proposal);
     else if (item.type === 'calendar') turn.calendar.push(item.card);
+    else if (item.type === 'look') turn.looks.push(item.card);
     else if (item.type === 'email') turn.emails.push(item.draft);
     else if (item.type === 'document') turn.documents.push(item.document);
     else if (item.type === 'sources') turn.sources.push(...item.sources);
@@ -174,6 +186,7 @@ interface LiveTurn {
   attachments: AttachmentSummary[];
   proposals: JarvisProposal[];
   calendar: JarvisCalendarCard[];
+  looks: JarvisLookCard[];
   emails: JarvisEmailDraft[];
   documents: JarvisDocument[];
   sources: JarvisSource[];
@@ -1338,6 +1351,8 @@ interface JarvisPanelProps {
   pageHost?: HTMLElement | null;
   // Opens the Jarvis screen (the panel header's "full screen" button).
   onOpenPage?: () => void;
+  // From the Jarvis screen back to the one before it, to point at something there.
+  onLeavePage?: () => void;
   onOpenView?: (view: 'help' | 'tasks' | 'calendar') => void;
 }
 
@@ -1504,6 +1519,7 @@ export default function JarvisPanel({
   onOpenRecord,
   pageHost = null,
   onOpenPage,
+  onLeavePage,
   onOpenView,
 }: JarvisPanelProps) {
   // On the Jarvis screen the panel is the screen: always visible.
@@ -1516,6 +1532,8 @@ export default function JarvisPanel({
   const [prompts, setPrompts] = useState<JarvisPrompt[] | null>(null);
   const [status, setStatus] = useState<JarvisStatus | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(() => readStored(CONVERSATION_KEY));
+  const conversationRef = useRef(conversationId);
+  conversationRef.current = conversationId;
   const [transcript, setTranscript] = useState<TranscriptItem[]>([]);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -1537,6 +1555,11 @@ export default function JarvisPanel({
   const [readAloud, setReadAloud] = useState(() => readStored(READ_ALOUD_KEY) === '1');
   // The profile the user has open in a grid, if any.
   const focus = useJarvisFocus();
+  const { palettes, savedTheme, setTheme, createPalette, updatePalette, deletePalette, activatePalette, preview, previewPalette, refreshUiStyles } = useTheme();
+  // The element the user pointed at ("Ukázat prvek"): Jarvis takes "tohle" to
+  // mean it until it is taken off or a new conversation starts.
+  const [picked, setPicked] = useState<UiPicked | null>(null);
+  const [picking, setPicking] = useState<'panel' | 'page' | null>(null);
   const readAloudRef = useRef(readAloud);
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   // Proposals whose decision is on its way to the server.
@@ -1691,6 +1714,12 @@ export default function JarvisPanel({
   }, [visible, loadAttention]);
 
   const loadConversation = useCallback(async (id: string | null) => {
+    // Opening the panel again loads the same conversation: what was picked and
+    // the palette being tried on belong to it and stay.
+    if (id !== conversationRef.current) {
+      setPicked(null);
+      previewPalette(null);
+    }
     setConversationId(id);
     writeStored(CONVERSATION_KEY, id);
     setError(null);
@@ -1707,7 +1736,7 @@ export default function JarvisPanel({
       writeStored(CONVERSATION_KEY, null);
       setTranscript([]);
     }
-  }, []);
+  }, [previewPalette]);
 
   useEffect(() => {
     if (visible) void loadConversation(readStored(CONVERSATION_KEY));
@@ -1917,6 +1946,7 @@ export default function JarvisPanel({
       attachments: sending.map((attachment) => ({ name: attachment.name, kind: attachment.kind ?? 'text' })),
       proposals: [],
       calendar: [],
+      looks: [],
       emails: [],
       documents: [],
       sources: [],
@@ -1973,6 +2003,15 @@ export default function JarvisPanel({
           // Additions and edits are already in the calendar.
           if (event.data.action !== 'delete') announceCalendarChange();
           break;
+        case 'look':
+          setLive((turn) => (turn ? { ...turn, looks: [...turn.looks, event.data] } : turn));
+          // A palette is put on to try; an element is changed already.
+          if (event.data.kind === 'palette') previewPalette(previewOf(event.data));
+          else void refreshUiStyles().catch(() => undefined);
+          break;
+        case 'theme':
+          setTheme(event.data.mode);
+          break;
         case 'email':
           setLive((turn) => (turn ? { ...turn, emails: [...turn.emails, event.data] } : turn));
           break;
@@ -2009,6 +2048,8 @@ export default function JarvisPanel({
             ...(spoken ? { voice: true } : {}),
             ...(focus ? { record: focus.subject, ...(focus.commission ? { commission: focus.commission } : {}) } : {}),
           },
+          // What is on the screen, for questions about the look of something.
+          ui: { ...snapshotUi(), ...(picked ? { picked } : {}) },
         },
         onEvent,
         controller.signal
@@ -2035,7 +2076,7 @@ export default function JarvisPanel({
             answer = {
               text: last.answer,
               key: `answer-${all.length - 1}`,
-              handsNeeded: last.proposals.length > 0 || last.emails.length > 0 || last.calendar.some((card) => card.action === 'delete'),
+              handsNeeded: last.proposals.length > 0 || last.emails.length > 0 || last.calendar.some((card) => card.action === 'delete') || last.looks.some((card) => card.kind === 'palette'),
             };
           }
         } catch {
@@ -2202,6 +2243,123 @@ export default function JarvisPanel({
         ))}
       </div>
     );
+
+  const lookDecisions = useMemo(() => {
+    const map = new Map<string, LookDecision>();
+    for (const item of transcript) if (item.type === 'look_status') map.set(item.id, item);
+    return map;
+  }, [transcript]);
+
+  // Saving goes through the normal palette routes as the user: the AI agent
+  // may not write palettes. The server then notes what became of the card.
+  const savePaletteCard = async (card: JarvisPaletteCard) => {
+    const mode = card.palette.mode;
+    const previous = { theme: savedTheme, activeId: palettes.find((palette) => palette.mode === mode && palette.is_active)?.id ?? null };
+    let paletteId = card.paletteId;
+    if (card.action === 'create') paletteId = (await createPalette({ ...paletteInputOf(card.palette), is_active: true })).id;
+    else if (card.action === 'update' && paletteId) {
+      const { name, colors, typography, gradients } = paletteInputOf(card.palette);
+      await updatePalette(paletteId, { name, colors, typography, gradients, is_active: true });
+    } else if (paletteId) await activatePalette(paletteId);
+    setTheme(mode);
+    return { paletteId, previous };
+  };
+
+  const undoPaletteCard = async (card: JarvisPaletteCard, decision: LookDecision) => {
+    const saved = palettes.find((palette) => palette.id === decision.paletteId);
+    const before = decision.previous;
+    if (card.action !== 'use') {
+      if (!saved) throw new Error('Tato paleta už neexistuje.');
+      if (!sameLook(saved, card.palette)) throw new Error('Paleta se mezitím změnila. Upravte ji v Motivech.');
+    }
+    const previousId = before?.activeId && before.activeId !== decision.paletteId && palettes.some((palette) => palette.id === before.activeId) ? before.activeId : null;
+    if (card.action === 'create' && saved) await deletePalette(saved.id);
+    else if (card.action === 'update' && saved && card.base) {
+      const { name, colors, typography, gradients } = paletteInputOf(card.base);
+      await updatePalette(saved.id, { name, colors, typography, gradients });
+    }
+    if (previousId) await activatePalette(previousId);
+    if (before) setTheme(before.theme);
+  };
+
+  const decideLook = async (card: JarvisLookCard, action: LookAction) => {
+    if (action === 'try' && card.kind === 'palette') {
+      previewPalette(previewOf(card));
+      return;
+    }
+    if (!conversationId) return;
+    // Taken off at once; the note to the server waits for a running answer.
+    if (action === 'discard') {
+      if (preview?.id === card.id) previewPalette(null);
+      if (busy || lookDecisions.has(card.id)) return;
+    }
+    setDeciding((current) => new Set(current).add(card.id));
+    try {
+      let result: LookDecision;
+      if (card.kind === 'style') {
+        result = await jarvisApi.decideLook(conversationId, card.id, 'undo');
+        await refreshUiStyles();
+      } else if (action === 'save') {
+        result = await jarvisApi.decideLook(conversationId, card.id, 'saved', await savePaletteCard(card));
+      } else if (action === 'undo') {
+        const decision = lookDecisions.get(card.id);
+        if (!decision) return;
+        await undoPaletteCard(card, decision);
+        result = await jarvisApi.decideLook(conversationId, card.id, 'undone');
+      } else {
+        result = await jarvisApi.decideLook(conversationId, card.id, 'discarded');
+      }
+      setTranscript((items) => [...items, result]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Vzhled se nepodařilo změnit.');
+    } finally {
+      setDeciding((current) => {
+        const next = new Set(current);
+        next.delete(card.id);
+        return next;
+      });
+    }
+  };
+
+  const renderLooks = (cards: JarvisLookCard[], live: boolean) =>
+    cards.length === 0 ? null : (
+      <div className="jarvis-proposals">
+        {cards.map((card) => (
+          <LookCard
+            key={card.id}
+            card={card}
+            trying={preview?.id === card.id}
+            decision={lookDecisions.get(card.id)}
+            busy={deciding.has(card.id)}
+            disabled={live || busy}
+            onAction={(action) => void decideLook(card, action)}
+          />
+        ))}
+      </div>
+    );
+
+  // The card of the palette being tried on, for the bar outside the chat.
+  const previewCard = preview
+    ? turns.flatMap((turn) => turn.looks).find((card): card is JarvisPaletteCard => card.kind === 'palette' && card.id === preview.id) ?? null
+    : null;
+
+  // Pointing at an element: the chat steps aside (from the Jarvis screen, back
+  // to the screen before it) and comes back with what was picked.
+  const startPicking = () => {
+    setPicking(page ? 'page' : 'panel');
+    if (page) onLeavePage?.();
+    else onClose();
+  };
+  const finishPicking = (result: UiPicked | null) => {
+    const from = picking;
+    setPicking(null);
+    if (result) setPicked(result);
+    // Back to the Jarvis screen only when nothing was picked: a change is
+    // better watched beside the element.
+    if (from === 'page' && !result && onOpenPage) onOpenPage();
+    else onOpen();
+    window.setTimeout(() => inputRef.current?.focus(), 250);
+  };
 
   // Several pending proposals of one answer, confirmed one after another.
   const applyAll = async (proposals: JarvisProposal[]) => {
@@ -2593,6 +2751,7 @@ export default function JarvisPanel({
               {turn.question.voice && <span className="jarvis-question-voice" title="Řečeno hlasem">{Icon.micSmall}</span>}
               {turn.question.text}
               <QuestionAttachments attachments={turn.question.attachments} />
+              {turn.question.picked && <span className="jarvis-question-picked"><Crosshair size={12} aria-hidden /> {turn.question.picked}</span>}
             </div>
             <Steps steps={turn.steps} open={false} />
             {turn.answer && (
@@ -2641,6 +2800,7 @@ export default function JarvisPanel({
             )}
             {renderProposals(turn.proposals, false)}
             {renderCalendar(turn.calendar, false)}
+            {renderLooks(turn.looks, false)}
             {turn.emails.map((draft) => (
               <EmailCard
                 key={draft.id}
@@ -2708,6 +2868,7 @@ export default function JarvisPanel({
             )}
             {renderProposals(live.proposals, true)}
             {renderCalendar(live.calendar, true)}
+            {renderLooks(live.looks, true)}
             {live.emails.map((draft) => <EmailCard key={draft.id} draft={draft} onOpenRecord={openRecord} disabled />)}
             {live.memories.map((card, memoryIndex) => <MemoryCard key={`${card.id}-${memoryIndex}`} card={card} />)}
             {live.documents.map((file) => (
@@ -2758,6 +2919,19 @@ export default function JarvisPanel({
                 {Icon.record}
                 <span>{focus.commission?.label ?? focus.subject.label}</span>
               </div>
+            )}
+            {picked ? (
+              <PickedChip label={elementText(picked.element)} onRemove={() => setPicked(null)} />
+            ) : (
+              <button
+                type="button"
+                className="jarvis-pick-button"
+                onClick={startPicking}
+                disabled={busy || Boolean(unavailable) || (page && !onLeavePage)}
+                title="Klikněte na tlačítko, text nebo jiný prvek aplikace a řekněte, jak má vypadat"
+              >
+                <Crosshair size={13} aria-hidden /> Ukázat prvek
+              </button>
             )}
           </div>
           {speaking && (
@@ -2961,6 +3135,22 @@ export default function JarvisPanel({
     </aside>
   );
 
+  const overlays = (
+    <>
+      {picking && <ElementPicker onPick={finishPicking} onCancel={() => finishPicking(null)} />}
+      {previewCard && !visible && !picking &&
+        createPortal(
+          <PalettePreviewBar
+            name={previewCard.title}
+            busy={deciding.has(previewCard.id)}
+            onSave={() => void decideLook(previewCard, 'save')}
+            onDiscard={() => void decideLook(previewCard, 'discard')}
+          />,
+          document.body
+        )}
+    </>
+  );
+
   if (page && pageHost) {
     return createPortal(
       <JarvisWorkspace
@@ -3017,6 +3207,7 @@ export default function JarvisPanel({
     <>
       {launcher}
       {aside}
+      {overlays}
     </>
   );
 }

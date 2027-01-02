@@ -239,6 +239,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Přechody: u Primární barvy, Akcentu, Pozadí a Povrchu přepněte v úpravě palety (tužka) z Plné barvy na Přechod. Lineární, kruhový nebo kuželový, až 8 barev: tažením na liště je posunete, kliknutím do lišty přidáte, barvu vyberete nebo napíšete (#2563eb).",
       "Přechodem se malují tlačítka, odznaky, pozadí stránky, menu a karty; text, rámečky a tabulky zůstávají v základní (plné) barvě.",
       "V úpravě palety je i Upravit pomocí AI (jednou větou, co změnit) a Kdo ji vidí: jen já, kolegové, nebo tým.",
+      "Paletu vám připraví i Jarvis („vytvoř tmavou paletu do zelena“): hned ji vidíte na celé aplikaci a uložíte ji tlačítkem na kartě.",
+      "Úpravy prvků: vlastní vzhled jednotlivých tlačítek a textů, který jste si řekli Jarvisovi. Každou úpravu tu zrušíte košem, všechny najednou tlačítkem Zrušit všechny.",
     ],
   },
   {
@@ -278,6 +280,7 @@ export const JARVIS_TOPIC: HelpTopic = {
     "Umí kalendář, připomínky, ranní přehled, koncept e-mailu, dokument ve Wordu, PDF nebo Excelu a hledání na webu.",
     "Mluvit s ním můžete Alt+M nebo tlačítkem mikrofonu; odpověď vám přečte nahlas.",
     "Ví, který záznam máte otevřený: stačí napsat „tenhle klient“.",
+    "Mění i vzhled aplikace: celou paletu (na zkoušku, uložíte ji na kartě) i jednotlivé prvky („tlačítko Přidat zelené“, „větší písmo v menu“). Tlačítkem Ukázat prvek u pole pro zprávu kliknete přímo na to, co chcete změnit.",
   ],
 };
 

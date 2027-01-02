@@ -283,6 +283,7 @@ const ProjectsSectionView: React.FC<ProjectsSectionViewProps> = ({
         <div className="navigation-tabs projects-section-view__mode-tabs">
           <button
             type="button"
+            data-ui="status-active"
             className={`nav-tab${currentGridView !== "archived" ? " active" : ""}`}
             onClick={handleShowActive}
           >
@@ -293,6 +294,7 @@ const ProjectsSectionView: React.FC<ProjectsSectionViewProps> = ({
           </button>
           <button
             type="button"
+            data-ui="status-archived"
             className={`nav-tab${currentGridView === "archived" ? " active" : ""}`}
             onClick={handleShowArchive}
           >

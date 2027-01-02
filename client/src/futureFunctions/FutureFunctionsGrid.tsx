@@ -926,6 +926,7 @@ const FutureFunctionsGrid: React.FC = () => {
         <div className="navigation-tabs">
           <button
             type="button"
+            data-ui="status-active"
             className={`nav-tab${!isArchiveView ? " active" : ""}`}
             onClick={() => setIsArchiveView(false)}
           >
@@ -935,6 +936,7 @@ const FutureFunctionsGrid: React.FC = () => {
           </button>
           <button
             type="button"
+            data-ui="status-archived"
             className={`nav-tab${isArchiveView ? " active" : ""}`}
             onClick={() => setIsArchiveView(true)}
           >

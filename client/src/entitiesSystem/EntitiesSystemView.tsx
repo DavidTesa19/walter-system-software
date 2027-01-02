@@ -207,6 +207,7 @@ const EntitiesSystemView: React.FC<EntitiesSystemViewProps> = ({
           ).map(([key, { label, icon }]) => (
             <button
               key={key}
+              data-ui={`role-${key}`}
               onClick={() => setActiveTable(key)}
               className={`nav-tab ${activeTable === key ? "active" : ""}`}
             >

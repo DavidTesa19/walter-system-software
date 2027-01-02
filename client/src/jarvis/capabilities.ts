@@ -5,7 +5,7 @@
 // as they are. Keep this in step with the tools when one is added.
 
 import type { LucideIcon } from 'lucide-react';
-import { Brain, CalendarDays, ClipboardCheck, FileText, Globe, IdCard, Mail, Mic, Search } from 'lucide-react';
+import { Brain, CalendarDays, ClipboardCheck, FileText, Globe, IdCard, Mail, Mic, Palette, Search } from 'lucide-react';
 
 export interface JarvisCapability {
   id: string;
@@ -70,6 +70,26 @@ export const CAPABILITIES: JarvisCapability[] = [
       'Co mám tento týden v kalendáři?',
       'Připomeň mi zítra v 9 zavolat …',
       'Přidej mi úkol …',
+    ],
+  },
+  {
+    id: 'look',
+    icon: Palette,
+    title: 'Vzhled aplikace',
+    summary: 'Barevné palety i vzhled jednotlivých tlačítek, textů a dalších prvků, jen slovy nebo hlasem.',
+    points: [
+      'Paleta: navrhne ji podle popisu, loga v příloze nebo webu a hned ji vidíte na celé aplikaci; uloží se, až kliknete na Uložit.',
+      'Jednotlivé prvky: barva, výplň i přechod, rámeček, zaoblení, písmo, velikost, stín. Změní se hned, na kartě je Vrátit zpět.',
+      '„Ukázat prvek“ u pole pro zprávu: kliknete na prvek v aplikaci a řeknete „tohle udělej větší a zelené“.',
+      'Jen na jedné obrazovce, jen v tmavém režimu nebo při najetí myší: stačí to říct.',
+      'Platí jen pro vás. Přehled úprav a jejich zrušení je v Motivech.',
+    ],
+    examples: [
+      'Vytvoř mi klidnou tmavou paletu do zelena.',
+      'Udělej tlačítko Přidat zelené.',
+      'Hlavičku tabulek chci tmavou s bílým textem.',
+      'Zvětši písmo v levém menu.',
+      'Udělej paletu podle našeho webu …',
     ],
   },
   {

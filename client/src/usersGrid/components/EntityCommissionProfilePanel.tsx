@@ -1034,7 +1034,7 @@ const FieldGroupComponent: React.FC<FieldGroupComponentProps> = ({ group, onSave
       <h4 className="field-group-title">{group.title}</h4>
       <div className="field-group-content">
         {group.fields.map(field => (
-          <div key={field.key} className={`field-row ${field.isMultiline ? 'multiline' : ''}`}>
+          <div key={field.key} data-ui={`field-${field.key}`} className={`field-row ${field.isMultiline ? 'multiline' : ''}`}>
             <label className="field-label">{field.label}</label>
             <EditableFieldCell field={field} onSave={onSave} fieldPicker={fieldPicker} specializationPicker={specializationPicker} placePicker={placePicker} />
           </div>

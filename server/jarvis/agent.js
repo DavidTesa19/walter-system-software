@@ -73,6 +73,8 @@ const KEEP_TOOL_RESULTS = [
   'draft_email',
   'create_document',
   'export_records',
+  'propose_palette',
+  'style_elements',
 ];
 const CONTEXT_MANAGEMENT = {
   edits: [

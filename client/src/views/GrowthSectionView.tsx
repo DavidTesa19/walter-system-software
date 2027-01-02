@@ -116,6 +116,7 @@ const GrowthSectionView: React.FC<GrowthSectionViewProps> = ({
             <button
               key={key}
               type="button"
+              data-ui={`status-${key}`}
               className={`nav-tab${currentGridView === key ? " active" : ""}`}
               onClick={() => handleSelect(key)}
             >

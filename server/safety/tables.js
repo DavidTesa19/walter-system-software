@@ -29,6 +29,8 @@ export const AUDIT_EXCLUDED_TABLES = new Set([
   'entity_counters',
   'color_palettes',
   'user_palettes',
+  // Each user's own look of single elements (ui-styles/), next to their palettes.
+  'user_ui_styles',
   // Jarvis chat history: private per user, and every turn rewrites a large
   // JSON document. It is in the backups.
   'jarvis_conversations',

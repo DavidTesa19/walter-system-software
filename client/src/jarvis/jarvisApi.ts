@@ -1,6 +1,10 @@
 import { API_BASE, apiDelete, apiGet, apiPatch, apiPost, apiPut, apiUpload } from '../utils/api';
 import type { TranscriptionHints } from './transcriptionHints';
 import type { ModelChoice } from './models';
+import type { PaletteColors, PaletteTypography, Theme } from '../theme/ThemeContext';
+import type { PaletteGradients } from '../theme/gradients';
+import type { UiPicked, UiSnapshot } from '../theme/uiInventory';
+import type { UiStyleChange } from '../theme/uiStylesApi';
 
 export type JarvisSection = 'public' | 'projects' | 'growth';
 export type JarvisRole = 'client' | 'partner' | 'tiper';
@@ -101,6 +105,52 @@ export interface EmailSent {
   at: string;
 }
 
+// The look of the app (server/jarvis/look.js). A palette is only tried on until
+// the user saves it; changes to single elements are made already.
+export interface JarvisPaletteData {
+  name: string;
+  mode: Theme;
+  colors: PaletteColors;
+  typography: PaletteTypography;
+  gradients: PaletteGradients | null;
+}
+
+export interface JarvisPaletteCard {
+  kind: 'palette';
+  id: string;
+  title: string;
+  action: 'create' | 'update' | 'use';
+  palette: JarvisPaletteData;
+  /** update and use: the saved palette. */
+  paletteId?: number;
+  /** update: how it was, for the undo. */
+  base?: JarvisPaletteData & { isActive: boolean };
+  changes?: Array<{ label: string; fromText: string; toText: string; fromSwatch?: string; toSwatch?: string }>;
+  warnings?: string[];
+  note?: string;
+}
+
+export interface JarvisStyleCard {
+  kind: 'style';
+  id: string;
+  title: string;
+  rows: Array<{ label: string; where: string; changes: UiStyleChange[]; removed: string[] }>;
+  reason?: string;
+}
+
+export type JarvisLookCard = JarvisPaletteCard | JarvisStyleCard;
+
+export interface LookDecision {
+  type: 'look_status';
+  id: string;
+  status: 'saved' | 'discarded' | 'undone' | 'changed' | 'failed';
+  /** saved: the palette it became, and what the user had before. */
+  paletteId?: number;
+  previous?: { theme: Theme; activeId: number | null };
+  error?: string;
+  at: string;
+}
+
 // A change Jarvis made to (or proposes for) the user's calendar.
 export interface JarvisCalendarCard {
   id: string;
@@ -197,7 +247,7 @@ export interface AnswerRouting {
 }
 
 export type TranscriptItem =
-  | { type: 'question'; text: string; at?: string; voice?: boolean; attachments?: AttachmentSummary[] }
+  | { type: 'question'; text: string; at?: string; voice?: boolean; attachments?: AttachmentSummary[]; picked?: string }
   | { type: 'answer'; text: string; model?: string; routing?: AnswerRouting }
   | { type: 'note'; text: string }
   | { type: 'tool'; name: string; label: string; ok: boolean }
@@ -207,6 +257,8 @@ export type TranscriptItem =
   | ProposalDecision
   | { type: 'calendar'; card: JarvisCalendarCard }
   | CalendarDecision
+  | { type: 'look'; card: JarvisLookCard }
+  | LookDecision
   | { type: 'email'; draft: JarvisEmailDraft }
   | EmailSent
   | { type: 'memory'; memory: JarvisMemoryCard }
@@ -332,6 +384,8 @@ export type JarvisEvent =
   | { event: 'action'; data: JarvisOpenAction }
   | { event: 'proposal'; data: JarvisProposal }
   | { event: 'calendar'; data: JarvisCalendarCard }
+  | { event: 'look'; data: JarvisLookCard }
+  | { event: 'theme'; data: { mode: Theme } }
   | { event: 'email'; data: JarvisEmailDraft }
   | { event: 'memory'; data: JarvisMemoryCard }
   | { event: 'document'; data: JarvisDocument }
@@ -445,6 +499,14 @@ export const jarvisApi = {
   // Undo a calendar change, or confirm / keep a proposed deletion.
   decideCalendar: (conversationId: string, cardId: string, action: 'undo' | 'confirm' | 'keep') =>
     apiPost<CalendarDecision>(`/api/jarvis/conversations/${conversationId}/calendar/${cardId}`, { action }),
+  // Undo a change to single elements, or note what became of a palette card
+  // (the palette itself is saved by the browser, as the user).
+  decideLook: (
+    conversationId: string,
+    cardId: string,
+    action: 'undo' | 'saved' | 'discarded' | 'undone',
+    extra: { paletteId?: number; previous?: { theme: Theme; activeId: number | null } } = {}
+  ) => apiPost<LookDecision>(`/api/jarvis/conversations/${conversationId}/looks/${cardId}`, { action, ...extra }),
   // Confirm (apply) or turn down a change Jarvis proposed.
   decideProposal: (conversationId: string, proposalId: string, decision: 'apply' | 'reject') =>
     apiPost<ProposalDecision>(`/api/jarvis/conversations/${conversationId}/proposals/${proposalId}`, { decision }),
@@ -463,7 +525,7 @@ export const jarvisApi = {
   // reply. Resolves when the reply ends; rejects with the server's message on
   // an HTTP error. Abort the signal to stop Jarvis.
   async chat(
-    body: { message: string; conversationId?: string | null; context?: JarvisContext; attachments?: string[]; model?: ModelChoice; memory?: boolean },
+    body: { message: string; conversationId?: string | null; context?: JarvisContext; attachments?: string[]; model?: ModelChoice; memory?: boolean; ui?: UiSnapshot & { picked?: UiPicked } },
     onEvent: (event: JarvisEvent) => void,
     signal: AbortSignal
   ): Promise<void> {

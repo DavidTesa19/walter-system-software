@@ -12,6 +12,7 @@ import {
 } from './ThemeContext';
 import { Check, Copy, Lock, LockOpen, Pencil, Plus, Trash2, Undo2, Users } from 'lucide-react';
 import AiPaletteBox, { AiAdjustInline, type AiPaletteProposal } from './AiPaletteBox';
+import ElementStylesSection from './ElementStylesSection';
 import GradientEditor, { type GradientTarget } from './GradientEditor';
 import {
   gradientBase,
@@ -175,7 +176,8 @@ const PaletteManager: React.FC = () => {
     createPalette,
     updatePalette,
     deletePalette,
-    activatePalette
+    activatePalette,
+    uiStyles
   } = useTheme();
 
   const [drafts, setDrafts] = useState<Record<Theme, PaletteDraft | null>>({ light: null, dark: null });
@@ -588,6 +590,9 @@ const PaletteManager: React.FC = () => {
         <button type="button" className="palette-jump__link" onClick={() => jumpTo('palettes-colleagues')}>
           Kolegové <span className="palette-jump__count">{colleagues.length}</span>
         </button>
+        <button type="button" className="palette-jump__link" onClick={() => jumpTo('palettes-elements')}>
+          Úpravy prvků <span className="palette-jump__count">{uiStyles.rules.length}</span>
+        </button>
       </nav>
 
       <AiPaletteBox defaultMode={theme} disabled={isSaving} palettes={palettes} onProposal={handleAiProposal} />
@@ -744,6 +749,8 @@ const PaletteManager: React.FC = () => {
           ))
         )}
       </section>
+
+      <ElementStylesSection />
     </div>
   );
 };

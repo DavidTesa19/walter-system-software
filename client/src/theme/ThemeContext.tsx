@@ -12,6 +12,7 @@ import a11yPlugin from 'colord/plugins/a11y';
 import { useAuth } from '../auth/AuthContext';
 import { ensureFonts } from './fontLoader';
 import { gradientCss, inkForGradient, normalizeGradients, type PaletteGradients } from './gradients';
+import { NO_UI_STYLES, applyUiStyles, uiStylesApi, type UiStyles } from './uiStylesApi';
 
 extend([mixPlugin, a11yPlugin]);
 
@@ -77,7 +78,19 @@ export type PaletteInput = {
   is_private?: boolean;
 };
 
+/** A palette tried on for a look: nothing is saved (Jarvis's palette cards). */
+export interface PalettePreview {
+  /** The card it comes from. */
+  id: string;
+  name: string;
+  mode: Theme;
+  colors: PaletteColors;
+  typography?: PaletteTypography;
+  gradients?: PaletteGradients | null;
+}
+
 interface ThemeContextType {
+  /** The mode on screen: the user's own, or that of the palette being tried on. */
   theme: Theme;
   setTheme: (mode: Theme) => void;
   toggleTheme: () => void;
@@ -90,6 +103,15 @@ interface ThemeContextType {
   updatePalette: (id: number, input: Partial<Omit<PaletteInput, 'mode'>>) => Promise<ColorPalette>;
   deletePalette: (id: number) => Promise<void>;
   activatePalette: (id: number) => Promise<ColorPalette>;
+  /** The palette being tried on. Any other choice of palette or mode ends it. */
+  preview: PalettePreview | null;
+  /** The user's own mode, whatever is being tried on. */
+  savedTheme: Theme;
+  previewPalette: (palette: PalettePreview | null) => void;
+  /** The user's own changes to single elements (Úpravy prvků). */
+  uiStyles: UiStyles;
+  refreshUiStyles: () => Promise<void>;
+  removeUiStyles: (ids: string[] | 'all') => Promise<void>;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -423,7 +445,7 @@ const computeCssVariables = (
   };
 };
 
-const applyPaletteToDocument = (mode: Theme, palette?: ColorPalette | null) => {
+const applyPaletteToDocument = (mode: Theme, palette?: Pick<ColorPalette, 'colors' | 'typography' | 'gradients'> | null) => {
   const resolvedColors = palette?.colors ?? FALLBACK_COLORS[mode];
   const resolvedTypography = palette?.typography ?? FALLBACK_TYPOGRAPHY[mode];
   const variables = computeCssVariables(resolvedColors, mode, resolvedTypography, normalizeGradients(palette?.gradients));
@@ -441,13 +463,16 @@ const applyPaletteToDocument = (mode: Theme, palette?: ColorPalette | null) => {
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const [theme, setThemeState] = useState<Theme>(() => {
+  const [savedTheme, setThemeState] = useState<Theme>(() => {
     const saved = localStorage.getItem(LOCAL_THEME_KEY) as Theme | null;
     return saved === 'dark' ? 'dark' : 'light';
   });
   const [palettes, setPalettes] = useState<ColorPalette[]>([]);
   const [isLoadingPalettes, setIsLoadingPalettes] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PalettePreview | null>(null);
+  const [uiStyles, setUiStyles] = useState<UiStyles>(NO_UI_STYLES);
+  const theme = preview?.mode ?? savedTheme;
 
   const fetchPalettes = useCallback(async () => {
     if (!user?.token) return;
@@ -477,6 +502,26 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     fetchPalettes();
   }, [fetchPalettes]);
 
+  const refreshUiStyles = useCallback(async () => {
+    setUiStyles(await uiStylesApi.load());
+  }, []);
+
+  const removeUiStyles = useCallback(async (ids: string[] | 'all') => {
+    setUiStyles(await uiStylesApi.remove(ids));
+  }, []);
+
+  // Both belong to the person signed in.
+  useEffect(() => {
+    setPreview(null);
+    setUiStyles(NO_UI_STYLES);
+    if (!user?.token) return;
+    refreshUiStyles().catch(() => {
+      // The app works without them; the next load tries again.
+    });
+  }, [user?.token, refreshUiStyles]);
+
+  useEffect(() => applyUiStyles(uiStyles), [uiStyles]);
+
   useEffect(() => {
     applyPaletteToDocument(theme);
   }, []);
@@ -494,11 +539,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (isLoadingPalettes) {
       return;
     }
-    const palette = getActivePalette(theme);
-    applyPaletteToDocument(theme, palette);
-  }, [theme, palettes, isLoadingPalettes, getActivePalette]);
+    applyPaletteToDocument(theme, preview ?? getActivePalette(theme));
+  }, [theme, preview, palettes, isLoadingPalettes, getActivePalette]);
 
   const setTheme = useCallback((mode: Theme) => {
+    setPreview(null);
     setThemeState(mode);
     localStorage.setItem(LOCAL_THEME_KEY, mode);
     const palette = getActivePalette(mode);
@@ -506,14 +551,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [getActivePalette]);
 
   const toggleTheme = useCallback(() => {
-    setThemeState(prev => {
-      const next = prev === 'light' ? 'dark' : 'light';
-      localStorage.setItem(LOCAL_THEME_KEY, next);
-      const palette = getActivePalette(next);
-      applyPaletteToDocument(next, palette);
-      return next;
-    });
-  }, [getActivePalette]);
+    setTheme(theme === 'light' ? 'dark' : 'light');
+  }, [setTheme, theme]);
 
   useEffect(() => {
     const handleThemeShortcut = (event: KeyboardEvent) => {
@@ -560,6 +599,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       const created = ensurePaletteTypography(await response.json());
       await fetchPalettes();
+      if (created.is_active) setPreview(null);
 
       if (created.mode === theme && created.is_active) {
         applyPaletteToDocument(theme, created);
@@ -589,6 +629,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       const updated = ensurePaletteTypography(await response.json());
       await fetchPalettes();
+      if (updated.is_active) setPreview(null);
 
       if (updated.mode === theme && updated.is_active) {
         applyPaletteToDocument(theme, updated);
@@ -638,6 +679,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       const activated = ensurePaletteTypography(await response.json());
       await fetchPalettes();
+      setPreview(null);
 
       if (activated.mode === theme) {
         applyPaletteToDocument(theme, activated);
@@ -660,7 +702,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     createPalette,
     updatePalette,
     deletePalette,
-    activatePalette
+    activatePalette,
+    preview,
+    savedTheme,
+    previewPalette: setPreview,
+    uiStyles,
+    refreshUiStyles,
+    removeUiStyles
   }), [
     theme,
     setTheme,
@@ -673,7 +721,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     updatePalette,
     deletePalette,
     activatePalette,
-    getActivePalette
+    getActivePalette,
+    preview,
+    savedTheme,
+    uiStyles,
+    refreshUiStyles,
+    removeUiStyles
   ]);
 
   return (

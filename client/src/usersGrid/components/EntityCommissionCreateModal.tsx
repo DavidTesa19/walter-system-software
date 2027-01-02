@@ -261,7 +261,7 @@ const DraftFieldGroup: React.FC<DraftFieldGroupProps> = ({ group, values, onChan
       <h4 className="field-group-title">{group.title}</h4>
       <div className="field-group-content">
         {group.fields.map((field) => (
-          <div key={field.key} className={`field-row ${field.isMultiline ? "multiline" : ""}`}>
+          <div key={field.key} data-ui={`field-${field.key}`} className={`field-row ${field.isMultiline ? "multiline" : ""}`}>
             <label className="field-label">{field.label}</label>
             <div className="editable-field editing ec-create-field">
               <DraftField

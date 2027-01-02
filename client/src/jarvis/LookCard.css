@@ -1,0 +1,286 @@
+/* Cards for the look of the app (LookCard.tsx), the bar shown while a palette
+   is being tried on, and the picked element by the message box. */
+.jarvis-look {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--jarvis-border);
+  border-radius: 12px;
+  background: var(--jarvis-surface);
+}
+
+.jarvis-look--trying {
+  border-color: color-mix(in srgb, var(--color-primary) 55%, var(--jarvis-border));
+}
+
+.jarvis-look--undone {
+  opacity: 0.75;
+}
+
+.jarvis-look .jarvis-proposal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.jarvis-look .jarvis-proposal-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* The seven colours, the page and card colours told apart by the outline. */
+.jarvis-look__strip {
+  display: flex;
+  height: 34px;
+  overflow: hidden;
+  border: 1px solid var(--jarvis-border);
+  border-radius: 9px;
+}
+
+.jarvis-look__strip span {
+  flex: 1;
+}
+
+.jarvis-look__facts {
+  margin: 0;
+  color: var(--jarvis-muted);
+  font-size: 0.78rem;
+}
+
+.jarvis-look__dot {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-right: 5px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 25%, transparent);
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+.jarvis-look__warning {
+  color: var(--color-warning, #b45309);
+  font-size: 0.78rem;
+}
+
+:root:not([data-theme='dark']) .jarvis-look__warning {
+  color: #b45309;
+}
+
+.jarvis-look__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.jarvis-look__element small {
+  margin-left: 6px;
+  color: var(--jarvis-muted);
+  font-size: 0.74rem;
+}
+
+.jarvis-look__changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--jarvis-muted);
+}
+
+.jarvis-look__change {
+  overflow-wrap: anywhere;
+}
+
+.jarvis-look__try {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jarvis-look-status--saved {
+  color: var(--color-success, #15803d);
+}
+
+.jarvis-look-status--discarded,
+.jarvis-look-status--undone {
+  color: var(--jarvis-muted);
+}
+
+.jarvis-look-status--changed,
+.jarvis-look-status--failed {
+  color: var(--color-danger, #b45309);
+}
+
+/* ---------- by the message box ---------- */
+
+.jarvis-pick-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--jarvis-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.jarvis-pick-button:hover:not(:disabled) {
+  background: var(--jarvis-soft);
+  color: var(--color-text);
+}
+
+.jarvis-pick-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.jarvis-context--picked {
+  display: inline-flex;
+  flex-shrink: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--jarvis-surface));
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.jarvis-context--picked svg {
+  flex-shrink: 0;
+}
+
+.jarvis-context--picked span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jarvis-context--picked button {
+  display: inline-flex;
+  flex: none;
+  margin-right: -4px;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.jarvis-context--picked button:hover {
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.jarvis-question-picked {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 0.74rem;
+  opacity: 0.8;
+}
+
+/* ---------- a palette being tried on, the chat closed ---------- */
+
+.palette-preview-bar {
+  position: fixed;
+  bottom: calc(var(--app-footer-height, 0px) + 16px);
+  left: 50%;
+  z-index: 940;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--ui-shadow-pop);
+  color: var(--color-text);
+  font-size: var(--ui-text-sm);
+  transform: translateX(-50%);
+}
+
+.palette-preview-bar > svg {
+  flex: none;
+  color: var(--color-primary);
+}
+
+.palette-preview-bar__text {
+  min-width: 0;
+  margin-right: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-preview-bar button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: var(--ui-control-h);
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--ui-text-sm);
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.palette-preview-bar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.palette-preview-bar__discard:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.palette-preview-bar .palette-preview-bar__save {
+  border-color: transparent;
+  background: var(--fill-primary, var(--color-primary));
+  color: var(--color-primary-contrast);
+}
+
+.palette-preview-bar .palette-preview-bar__save:hover:not(:disabled) {
+  background: var(--fill-primary-hover, var(--color-primary-hover));
+}
+
+@media (max-width: 767px) {
+  /* Big enough for a finger. */
+  .jarvis-pick-button {
+    min-height: var(--ui-control-h-sm, 32px);
+    padding: 0 10px;
+    font-size: 0.78rem;
+  }
+
+  .jarvis-context--picked {
+    min-height: var(--ui-control-h-sm, 32px);
+  }
+
+  .jarvis-context--picked button {
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  /* Clear of Jarvis's round button in the corner. */
+  .palette-preview-bar {
+    bottom: 76px;
+    width: max-content;
+  }
+}

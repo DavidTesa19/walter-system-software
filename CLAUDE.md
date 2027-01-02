@@ -449,6 +449,33 @@ on colleagues' screens. A payload without `gradients` leaves them alone,
   form also has "Upravit pomocí AI" (changes the draft in place, with undo)
   and "Kdo ji vidí" (private / colleagues / team), saved with the palette.
 
+**Úpravy prvků** (2027-01-01, `server/ui-styles/`, `client/src/theme/`): one
+button, text, column or panel with a look of its own, on top of any palette.
+Made by telling Jarvis (see Jarvis › The look of the app); Motivy lists them
+with a delete button each. Personal: one row per user in `user_ui_styles`
+(JSON store: `ui-styles.json`), outside the change log as per-user UI state.
+
+- **Stored as data, never as CSS.** `rules.js` checks every value (colours,
+  px ranges, a fixed list of fonts) and every selector (`isSafeSelector`:
+  classes, `data-ui`, `col-id`, `title`, `aria-label`, `nth-of-type`; no
+  lists, no pseudo-classes) and builds the style sheet (`buildCss`); the
+  browser only puts it into `<style id="walter-ui-styles">`.
+- **`catalog.js` names the elements** ("Tlačítko „+ Přidat“" → selectors).
+  A test fails when a class in it no longer exists in the client, so rename
+  both together. A new kind of button, panel or table belongs there.
+- **`data-ui` is an element's lasting name** where classes do not tell
+  siblings apart (menu items, tabs, profile fields). Add it to new ones
+  of these; renaming one drops the users' changes to it.
+- An **area** (`kind` box / row) with a text colour and a fill gets its own
+  set of neutral variables (`areaVariables`: text, surfaces, borders, soft
+  tints, ag-Grid's), or the light fields inside would keep light text. This
+  only works because the app's CSS uses `--color-*`: one more reason for no
+  fixed colours.
+- A bare colour holds in the mode it was chosen in (`modeFor` in
+  jarvis/look.js), sizes and palette tokens in both.
+- `html[data-screen]` (`screens.ts`) names the open screen; a change can be
+  limited to one.
+
 ## Search from anywhere (Ctrl/⌘+K, `components/SearchPalette.tsx`)
 
 The "Hledat…" button in the top bar (FloatingTools; an icon in the phone's
@@ -1000,6 +1027,27 @@ names its own sans-serif font (`--jarvis-font`). Needs `ANTHROPIC_API_KEY`;
   the system prompt. A card under the answer offers Zapomenout / Vrátit;
   Jarvis › Paměť lists, edits and deletes them and switches memory off per
   device (`memorySettings.ts`, sent as `memory: false`; the tools then refuse).
+- **The look of the app** (2027-01-01, `look.js`, `lookTools.js`,
+  `LookCard.tsx`): tools `palettes`, `site_colors`, `propose_palette`,
+  `theme_mode`, `ui_elements`, `style_elements`; rules in the prompt's
+  `<vzhled>`; all refused in the team chat.
+  - **A palette is only proposed.** The database refuses an AI agent's writes
+    to the palette tables (`AGENT_FORBIDDEN_TABLES`), and it stays so. The
+    browser tries the palette on at once (`previewPalette` in ThemeContext,
+    nothing saved); "Uložit a používat" on the card saves it through the
+    normal routes as the user. With the chat closed `PalettePreviewBar`
+    offers the same. Undo also brings back the theme and palette used before.
+  - **An element changes at once** (`POST /api/ui-styles/changes`) and the
+    card has "Vrátit zpět"; the undo is refused when the element changed again
+    since.
+  - **How Jarvis finds an element**: the catalog is in the tool description;
+    `snapshotUi` (`uiInventory.ts`) sends what is on the screen and on the
+    last three (`body.ui`, kept out of the conversation, read only by
+    `ui_elements`); **Ukázat prvek** under the message box (`ElementPicker`)
+    lets the user point, and the picked element goes into `<kontext>`. Parts
+    of a list are named by what they are (`RECORDS`), not by a client's name.
+  - Card clicks go to `POST /api/jarvis/conversations/:id/looks/:cardId`
+    (`look_status`) and reach the next turn through `lookOutcomes`.
 - **Bulk changes** (`propose_bulk_update`, `buildBulkProposal`): one card for
   up to 50 records of one list (same section, role and kind), shared and/or
   per-record field values plus an assignment for all. Records already as
@@ -1045,7 +1093,7 @@ names its own sans-serif font (`--jarvis-font`). Needs `ANTHROPIC_API_KEY`;
   `JARVIS_COMPACT_AT=50000` (about half a dollar per run).
 - Tool inputs are validated with zod (`zod/v4`) before running; a tool failure
   goes back to the model as an `is_error` result, never as an exception.
-- **Test set** (`server/evals/jarvis/`): 38 typical Czech questions
+- **Test set** (`server/evals/jarvis/`): 42 typical Czech questions
   (`cases.js`) against a made-up company (`fixture.js`, dates relative to
   the run day, no real data). `node evals/jarvis/run.js` (from `server/`)
   starts its own `server.js` on port 3099 with a temporary `DATA_DIR`

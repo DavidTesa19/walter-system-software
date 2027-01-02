@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
 import {
   AuthProvider,
   canAccessGrowthSystem,
@@ -27,6 +27,8 @@ import type { UserInterface } from './usersGrid/user.interface';
 import type { FutureFunction } from './futureFunctions/futureFunction.interface';
 import { apiGet } from './utils/api';
 import { getStoredAppView, setStoredAppView } from './utils/navigationState';
+import { screenOf } from './theme/screens';
+import { rememberScreen } from './theme/uiInventory';
 import { ActivityProvider } from './activity/ActivityContext';
 import { SubjectNavigationProvider, type SubjectNavigationRequest } from './utils/subjectNavigation';
 import './components/Sidebar.css';
@@ -327,6 +329,17 @@ const AppContent: React.FC = () => {
   // server answers with 403, so a disallowed view is swapped out right here.
   const effectiveView = isViewAllowed(viewMode) ? viewMode : getDefaultViewForScope(accessScope);
   onJarvisPageRef.current = effectiveView === 'jarvis';
+
+  // The style sheet can tell the screens apart (a change to one element may
+  // hold on one screen only), and Jarvis can find what this one showed.
+  const lastViewRef = useRef<AppView | null>(null);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.screen = screenOf(effectiveView);
+    if (effectiveView === 'jarvis') return undefined;
+    lastViewRef.current = effectiveView;
+    const timer = window.setTimeout(rememberScreen, 2500);
+    return () => window.clearTimeout(timer);
+  }, [effectiveView]);
 
   // Opening the Jarvis screen takes the floating panel's conversation with it.
   useEffect(() => {
@@ -848,6 +861,7 @@ const AppContent: React.FC = () => {
           onOpenRecord={handleJarvisOpenRecord}
           pageHost={effectiveView === 'jarvis' ? jarvisPageHost : null}
           onOpenPage={isViewAllowed('jarvis') ? () => handleViewChange('jarvis') : undefined}
+          onLeavePage={() => handleViewChange(lastViewRef.current ?? getDefaultViewForScope(accessScope))}
           onOpenView={handleViewChange}
         />
       </div>

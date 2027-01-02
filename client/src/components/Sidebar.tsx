@@ -344,6 +344,8 @@ const Sidebar: React.FC<SidebarProps> = ({
     <button
       key={item.id}
       type="button"
+      // A lasting name for Úpravy prvků (theme/uiInventory.ts).
+      data-ui={item.id}
       className={`sidebar-button ${className} ${isItemActive(item) ? 'active' : ''}`}
       onClick={() => onViewChange(item.id)}
       aria-current={isItemActive(item) ? 'page' : undefined}
@@ -379,6 +381,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               <div className="sidebar-row">
                 <button
                   type="button"
+                  data-ui={`group-${group.id}`}
                   className={`sidebar-group-header ${expanded ? 'expanded' : ''} ${!expanded && containsActive ? 'has-active' : ''}`}
                   onClick={() => toggleGroup(group.id)}
                   aria-expanded={expanded}
@@ -425,6 +428,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               {block.collapsible ? (
                 <button
                   type="button"
+                  data-ui={`block-${block.id}`}
                   className={`sidebar-heading sidebar-heading--toggle${!open && containsActive ? ' has-active' : ''}`}
                   onClick={() => setBlockOpen(block.id, !open)}
                   aria-expanded={open}
@@ -443,6 +447,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                       href="https://form.waltersystem.cz"
                       target="_blank"
                       rel="noopener noreferrer"
+                      data-ui="form"
                       className="sidebar-button sidebar-link"
                       onClick={() => trackEvent('form_link_click', { source: 'app' })}
                     >

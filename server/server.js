@@ -20,6 +20,7 @@ import { createLoginGuard, lockedMessage } from "./login-guard.js";
 import { activityListFields } from "./list-fields.js";
 import { registerAresRoutes } from "./ares.js";
 import { registerPaletteAiRoutes } from "./palettes/aiPalette.js";
+import { registerUiStyleRoutes } from "./ui-styles/routes.js";
 import { readVisibility, sharedPalettesFromUsers } from "./palettes/sharing.js";
 import { readGradients } from "./palettes/gradients.js";
 import {
@@ -1699,6 +1700,8 @@ registerSafetyRoutes(app, { authenticateToken, requireRole, pool: null });
 // The IČO field checks numbers against the ARES business register.
 registerAresRoutes(app, { authenticateToken });
 registerPaletteAiRoutes(app, { authenticateToken });
+// The user's own look of single elements (Motivy, Jarvis).
+registerUiStyleRoutes(app, { authenticateToken, pool: null, dataDir: DATA_DIR });
 
 const jarvisRooms = registerJarvisRoutes(app, {
   authenticateToken,

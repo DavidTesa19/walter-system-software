@@ -26,6 +26,8 @@
 
 .sidebar-brand-logo {
   display: block;
+  /* The letters SS take the text colour (WssLogo's currentColor). */
+  color: var(--color-text);
   flex: none;
   width: 64px;
   height: 64px;

@@ -63,6 +63,8 @@ import {
 } from './calendarActions.js';
 import { computeAttention } from './attention.js';
 import { DOCUMENT_FORMATS, DocumentError, fileName, renderDocument, tablesAsSheets } from './documentMaker.js';
+import { LookError } from './look.js';
+import { LOOK_TOOLS } from './lookTools.js';
 
 export class ToolError extends Error {}
 
@@ -1869,6 +1871,8 @@ export const TOOLS = [
       return { zobrazeno: true, popisek: label };
     },
   },
+  // Palettes and the look of single elements.
+  ...LOOK_TOOLS,
 ];
 
 const TOOLS_BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));
@@ -1989,6 +1993,8 @@ const TEAM_CHAT_BLOCKED_TOOLS = new Set([
   'create_document',
   'export_records',
   'open_record',
+  // The look is each person's own; a room has nothing to change.
+  ...LOOK_TOOLS.map((tool) => tool.name),
 ]);
 
 export async function runTool(name, rawInput, ctx) {
@@ -2008,7 +2014,7 @@ export async function runTool(name, rawInput, ctx) {
     const result = await tool.run(parsed.data, ctx);
     return { isError: false, content: JSON.stringify(result) };
   } catch (error) {
-    if (error instanceof ToolError) return { isError: true, content: error.message };
+    if (error instanceof ToolError || error instanceof LookError) return { isError: true, content: error.message };
     if (error?.status === 403) return { isError: true, content: 'Na tento záznam nebo sekci uživatel nemá přístup.' };
     if (error?.status === 404) return { isError: true, content: 'Záznam nenalezen.' };
     console.error(`Jarvis tool ${name} failed:`, error);

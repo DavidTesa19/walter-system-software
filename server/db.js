@@ -17,6 +17,7 @@ import {
 import { installDbContextHook } from './safety/context.js';
 import { installSafetyLayer } from './safety/pg-install.js';
 import { installJarvisSchema } from './jarvis/store.js';
+import { installUiStylesSchema } from './ui-styles/store.js';
 import { installFinanceSchema } from './finance/store.js';
 import { installTaskSchema } from './tasks/store.js';
 import { installBugReportSchema } from './bugs/store.js';
@@ -1321,6 +1322,12 @@ export async function initDatabase() {
       await installJarvisSchema(client);
     } catch (error) {
       console.error('✗ Jarvis schema could not be created:', error.message);
+    }
+    // Each user's own look of single elements (ui-styles/).
+    try {
+      await installUiStylesSchema(client);
+    } catch (error) {
+      console.error('✗ UI styles schema could not be created:', error.message);
     }
 
     // The finance overview's cost list, AI usage log and provider bills.

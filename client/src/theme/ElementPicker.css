@@ -1,0 +1,136 @@
+/* Pointing at a part of the app for Jarvis (ElementPicker.tsx). Above
+   everything, dialogs included; only the bar takes clicks. */
+.ui-picker {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  pointer-events: none;
+}
+
+html.ui-picking,
+html.ui-picking * {
+  cursor: crosshair !important;
+}
+
+.ui-picker__frame {
+  position: fixed;
+  box-sizing: border-box;
+  border: 2px solid var(--color-primary);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+.ui-picker__name {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: -2px;
+  max-width: 320px;
+  padding: 3px 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-size: var(--ui-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ui-picker__name--below {
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+
+.ui-picker__bar {
+  position: fixed;
+  bottom: calc(var(--app-footer-height, 0px) + 20px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--ui-shadow-pop);
+  color: var(--color-text);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+html.ui-picking .ui-picker__bar,
+html.ui-picking .ui-picker__bar * {
+  cursor: default !important;
+}
+
+html.ui-picking .ui-picker__button {
+  cursor: pointer !important;
+}
+
+.ui-picker__hint {
+  display: flex;
+  flex-direction: column;
+  margin-right: 8px;
+  font-size: var(--ui-text-sm);
+  line-height: 1.35;
+}
+
+.ui-picker__hint small {
+  color: var(--color-text-muted);
+  font-size: var(--ui-text-xs);
+}
+
+.ui-picker__button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: var(--ui-control-h);
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--ui-text-sm);
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.ui-picker__button:hover {
+  background: var(--color-surface-hover);
+}
+
+.ui-picker__button--main {
+  border-color: transparent;
+  background: var(--fill-primary, var(--color-primary));
+  color: var(--color-primary-contrast);
+}
+
+.ui-picker__button--main:hover {
+  background: var(--fill-primary-hover, var(--color-primary-hover));
+}
+
+.ui-picker__button--close {
+  width: var(--ui-control-h);
+  padding: 0;
+  justify-content: center;
+}
+
+@media (max-width: 767px) {
+  .ui-picker__bar {
+    bottom: 16px;
+    width: calc(100% - 24px);
+  }
+
+  .ui-picker__hint {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* A finger has no arrow keys. */
+  .ui-picker__hint small {
+    display: none;
+  }
+}
